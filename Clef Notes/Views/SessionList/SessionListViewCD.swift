@@ -13,6 +13,7 @@ struct SessionListViewCD: View {
     @State private var sessionToDelete: PracticeSessionCD? = nil
     @State private var searchText = ""
     @ObservedObject private var habits = PracticeHabitsManager.shared
+    @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
     
 
     private var filteredSessions: [PracticeSessionCD] {
@@ -62,6 +63,9 @@ struct SessionListViewCD: View {
                     List {
                         if searchText.isEmpty, habits.goal(for: student) != nil {
                             Section { PracticeGoalCard(student: student) }
+                        }
+                        if searchText.isEmpty, showsNeighbors {
+                            Section { NeighborsCard(student: student) }
                         }
                         ForEach(filteredSessions) { session in
                             Section {

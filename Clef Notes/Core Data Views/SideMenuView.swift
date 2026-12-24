@@ -135,6 +135,9 @@ struct SideMenuView: View {
                             NavigationLink(destination: PracticeHabitsView(student: student)) {
                                 Label("Goal & Reminders", systemImage: "target")
                             }
+                            NavigationLink(destination: NeighborsView(student: student)) {
+                                Label("The Neighbors", systemImage: "building.2")
+                            }
                             Button {
                                 sharingStudent = student
                                 isSharePresented = true

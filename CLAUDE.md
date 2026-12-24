@@ -81,6 +81,15 @@ The SIL performance inliner (`isCallerAndCalleeLayoutConstraintsCompatible`) cra
 - Two Home Screen widgets: `PracticeProgressWidget` (one student, chosen in Edit Widget) and `AllStudentsWidget` (everyone, not-yet-practiced first). `refresh()` reloads both kinds.
 - Widget links use `clefnotes://open|start?student=<id>` (`PracticeLink`), handled in `ContentView`. `PracticeSessionManager.startPractice(for:)` creates and times the session, and `sessionToShow` navigates to it.
 
+### The Neighbors
+Each student has an illustrated apartment building, Clef Court (`Views/Neighbors/`), whose residents hear them practice and leave notes. It's free, and opens from a card on the Sessions screen (`NeighborsCard`, can be hidden in Settings on each device) or the side menu.
+- **Nothing is stored in Core Data.** `NeighborsStory` is pure and works out every note from the practice history, seeded by the student's ID, so everyone a student is shared with sees the same building. Never add randomness or unordered iteration to it. Editing or reordering `NeighborLines` can change notes nobody has opened yet.
+- What a person has seen is theirs, like reminders: `NSUbiquitousKeyValueStore` holds `neighbors.metOn.<key>` and `neighbors.opened.<key>`. Opened notes are also kept word for word in Application Support/Neighbors, so later edits to history don't rewrite them.
+- `NeighborsManager.shared` builds the notes off the main thread and refreshes on saves, iCloud changes and timer changes. Today's note waits until the student's timer stops. A note counts as opened only once it's on screen.
+- New neighbors arrive by number of days practiced (`Neighbor.arrival`). Notes never scold anyone for missing practice.
+- **Tone:** most readers are children, so every note must sound fine coming from a stranger. Neighbors enjoy the music; they never spy, wait outside a door or window, ask a child to come over or keep a secret, or sound sinister. Even Mr. Pruitt's grumbling must be clearly affectionate and never put down the playing. A line that names another neighbor needs a `days` range starting after that neighbor's `arrival`, unless its author arrives later.
+- All the art is drawn in code with `Canvas` (`NeighborsPen`, `NeighborCharacters`, `NeighborsBuilding`); there are no image files. Drawings are functions of `NeighborsMood`, and Reduce Motion holds them still.
+
 ### Song filters
 `SongFilters.shared(for: student)` (StudentSongsTab/) holds the piece type, Suzuki book, collection and archived filters. The Songs screen and the add-play song list both use it, so add new filters there. Archived songs are hidden unless Show Archived Songs is on.
 
@@ -115,6 +124,7 @@ Clef Notes/
     StudentNotes/
     Awards/
     PracticeHabits/   — Goal card, goal & reminder settings
+    Neighbors/        — Clef Court: neighbors, their notes, the building and mailbox
   Main App/           — App/Scene/AppDelegate entry points
   Resources/          — Managers, helpers, shared components
   Theme System/       — AppTheme

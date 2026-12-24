@@ -35,6 +35,10 @@ struct SettingsView: View {
         animation: .default)
     private var students: FetchedResults<StudentCD>
 
+    @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
+    #if DEBUG
+    @State private var didResetNeighbors = false
+    #endif
     @State private var showingExportSheet = false
     @State private var exportURL: URL?
     @State private var isExporting = false
@@ -59,6 +63,14 @@ struct SettingsView: View {
                 }
             }
             
+            Section {
+                Toggle("Show on Sessions Screen", isOn: $showsNeighbors)
+            } header: {
+                Text("The Neighbors")
+            } footer: {
+                Text("The residents of Clef Court hear your students practice and write notes about it. You can always visit them from the menu.")
+            }
+
             Section(header: Text("Data Management")) {
                 Button {
                     isExporting = true
@@ -98,6 +110,16 @@ struct SettingsView: View {
                 Text("Debug")
             } footer: {
                 Text("Forces free-tier behavior (one student, tools only inside a session) even with an active subscription. Debug builds only.")
+            }
+
+            Section {
+                Button(didResetNeighbors ? "Neighbors Reset" : "Reset the Neighbors") {
+                    NeighborsManager.shared.startOver()
+                    didResetNeighbors = true
+                }
+                .disabled(didResetNeighbors)
+            } footer: {
+                Text("Clears every note you've opened, for all students, and introduces the neighbors again. Practice history isn't touched. Debug builds only.")
             }
             #endif
         }
