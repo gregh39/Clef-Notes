@@ -132,6 +132,9 @@ struct SideMenuView: View {
                                 Label("Edit Student", systemImage: "pencil")
                             }
                             .buttonStyle(.plain)
+                            NavigationLink(destination: PracticeHabitsView(student: student)) {
+                                Label("Goal & Reminders", systemImage: "target")
+                            }
                             Button {
                                 sharingStudent = student
                                 isSharePresented = true
@@ -313,7 +316,6 @@ private struct AppSettingsView: View {
 
 private struct ToolsSectionView: View {
     @EnvironmentObject var subscriptionManager: SubscriptionManager
-    @EnvironmentObject var settingsManager: SettingsManager
 
     /// Presented by SideMenuView: a sheet attached inside the List gets torn down when the
     /// list re-renders, which dismissed the paywall on its own after a moment.
@@ -371,16 +373,6 @@ private struct ToolsSectionView: View {
                     .font(.caption)
             }
         }
-
-        Section(header: Text("Practice Reminders")) {
-            Toggle("Practice Reminders", isOn: $settingsManager.practiceRemindersEnabled)
-
-            if settingsManager.practiceRemindersEnabled {
-                DatePicker("Reminder Time", selection: $settingsManager.practiceReminderTime, displayedComponents: .hourAndMinute)
-            }
-        }
-        
-
 
     }
 }

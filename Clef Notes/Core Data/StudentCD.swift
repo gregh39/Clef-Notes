@@ -37,6 +37,11 @@ extension StudentCD {
     @NSManaged public var earnedAwards: NSSet?
     @NSManaged public var collections: NSSet?
 
+    /// Use `practiceGoal` instead of these two.
+    @NSManaged public var practiceGoalMinutes: Int64
+    /// A `PracticeGoal.Period`, or `noGoal`. Nil if nobody has chosen yet.
+    @NSManaged public var practiceGoalPeriod: String?
+
     @NSManaged public var suzukiStudent: NSNumber? // Optional Bool
     @NSManaged public var suzukiBookRaw: String? // Optional raw SuzukiBook enum value
 
@@ -62,6 +67,28 @@ extension StudentCD {
         set {
             self.suzukiBookRaw = newValue?.rawValue
         }
+    }
+
+    /// Set when someone turned the goal off, which is different from never having chosen.
+    private static let noGoal = "none"
+
+    /// Saved on the student, so everyone the student is shared with has the same goal.
+    var practiceGoal: PracticeGoal? {
+        get {
+            guard let period = practiceGoalPeriod.flatMap(PracticeGoal.Period.init), practiceGoalMinutes > 0 else { return nil }
+            return PracticeGoal(period: period, minutes: Int(practiceGoalMinutes))
+        }
+        set {
+            practiceGoalPeriod = newValue?.period.rawValue ?? Self.noGoal
+            practiceGoalMinutes = Int64(newValue?.minutes ?? 0)
+        }
+    }
+
+    var hasChosenPracticeGoal: Bool { practiceGoalPeriod != nil }
+
+    /// False for a student shared with this person as view-only.
+    var canEdit: Bool {
+        PersistenceController.shared.persistentContainer.canUpdateRecord(forManagedObjectWith: objectID)
     }
 
     public var isShared: Bool {

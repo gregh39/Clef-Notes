@@ -86,6 +86,25 @@ struct StudentDetailNavigationView: View {
         content
             // Tool sheets and the recording save sheet, available from every tab.
             .practiceSessionChrome(for: student)
+            .onChange(of: practiceSessionManager.sessionToShow, initial: true) {
+                showRequestedSession()
+            }
+    }
+
+    /// Navigates to a session started from a widget.
+    private func showRequestedSession() {
+        guard let session = practiceSessionManager.sessionToShow, session.student == student else { return }
+        practiceSessionManager.sessionToShow = nil
+        showingAddSessionSheet = false
+        showingAddSongSheet = false
+        guard practiceSessionManager.visibleSessionScreen != session else { return }
+        if #available(iOS 26.0, *) {
+            selectedTab = 0
+            sessionsPath = NavigationPath([session])
+        } else {
+            selectedSection = .sessions
+            path = NavigationPath([session])
+        }
     }
 
     @ViewBuilder
@@ -294,6 +313,9 @@ struct StudentDetailNavigationView: View {
                         case .notes:
                             StudentNotesView(student: student, triggerAddNote: $triggerAddNote)
                         }
+                    }
+                    .navigationDestination(for: PracticeSessionCD.self) { session in
+                        SessionDetailViewCD(session: session, audioManager: audioManager)
                     }
                     .navigationTitle(student.name ?? "Student")
                     .toolbar {

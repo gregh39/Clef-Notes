@@ -26,7 +26,7 @@ Music practice tracker for iOS. Teachers log students, practice sessions, songs,
 - `PersistenceController.shared` holds the CloudKit container. `privatePersistentStore` and `sharedPersistentStore` are **optional** (set asynchronously in the `loadPersistentStores` callback — do not force-unwrap them).
 
 ## Data model (Core Data entities)
-Current model version: `ClefNotesCD_v5`. All `StudentCD` to-many relationships cascade on delete.
+Current model version: `ClefNotesCD_v6`. All `StudentCD` to-many relationships cascade on delete.
 
 `StudentCD` → has many `PracticeSessionCD`, `SongCD`, `NoteCD`, `InstructorCD`, `AudioRecordingCD`, `MediaReferenceCD`, `EarnedAwardCD`, `CollectionCD`  
 `CollectionCD` → belongs to one `StudentCD` (v5; older collections may have none), has many `SongCD`  
@@ -49,6 +49,9 @@ The SIL performance inliner (`isCallerAndCalleeLayoutConstraintsCompatible`) cra
 - Gates are UI-only: the Add New buttons in `SideMenuView` and `ContentView`. Save functions don't re-check.
 - `UsageManager` and its counters were removed. The `UsageTrackerCD` entity remains in the model but is unused.
 
+### iCloud environment
+`Clef_Notes.entitlements` is used by both Debug and Release, so its `icloud-container-environment` and `aps-environment` decide which iCloud data every build uses. Use Development to try model changes, and Production for releases. Deploy the schema in CloudKit Console before releasing a new model version.
+
 ### Audio session arbitration
 `AudioManager` is the single gatekeeper for `AVAudioSession`. Clients (`.metronome`, `.tuner`, `.recorder`, `.player`) call `requestSession(for:)` and `releaseSession(for:)`. `requestSession` changes the category on the active session (no `setActive(false)` first — that fails with "busy" while other I/O runs). `releaseSession` always clears ownership, even if deactivation fails. There is **no** timer client and **no** silent audio track — don't reintroduce either (App Review guideline 2.5.4 risk).
 
@@ -65,6 +68,24 @@ The SIL performance inliner (`isCallerAndCalleeLayoutConstraintsCompatible`) cra
 - `PracticeBarView` shows timer, metronome, tuner, record and close controls. On iOS 26.1+ it's the `TabView` bottom accessory (`PracticeBarAccessoryModifier`; `tabViewBottomAccessory(isEnabled:)` needs 26.1). On earlier versions it floats at the bottom of the session screen and the student screen.
 - `PracticeSessionChrome` (`.practiceSessionChrome(for:)` on `StudentDetailNavigationView`) presents the metronome/tuner half-height sheets, the paywall, and the recording save sheet, from any tab.
 - The session screen is a plain `Form` with a large title. Don't switch its content between sections: swapping the scroll view broke the large title.
+
+### Practice goals, reminders, and widgets
+`PracticeHabitsManager.shared` (Resources/) owns goals and reminders:
+- **Goals** belong to the student: `StudentCD.practiceGoal` (model **v6**, `practiceGoalPeriod` + `practiceGoalMinutes`), so everyone the student is shared with has the same one. A cleared goal is stored as "none"; nil means nobody has chosen. Goal controls are disabled when `student.canEdit` is false. **Before release:** deploy the CloudKit schema to Production so the two fields sync.
+- **Reminders** belong to the person: `NSUbiquitousKeyValueStore`, one `reminder.<student key>` entry per student. Never put them in Core Data, where they'd be shared with the student.
+- **Remind Me on This iPhone** is stored only on the device (UserDefaults) and is off on a new device, so reminders don't go off twice.
+
+`refresh()` runs after saves, iCloud changes, timer changes, and app activation/backgrounding. It rebuilds the `PracticeSnapshot` for the widgets and re-plans the notifications.
+- Widgets never open the Core Data store. They read `PracticeSnapshot` (`Shared/PracticeSnapshot.swift`) from the App Group `group.com.clefnotesapp.Clef-Notes`, which both targets' entitlements need.
+- `ReminderPlanner` is pure. Notifications can't check anything when they fire, so "skip if already practiced" works by re-planning. Reminders repeat weekly per weekday; only today's weekday becomes one-off dates while someone has already practiced. Students due at the same time share one notification (iOS allows 64 pending).
+- Two Home Screen widgets: `PracticeProgressWidget` (one student, chosen in Edit Widget) and `AllStudentsWidget` (everyone, not-yet-practiced first). `refresh()` reloads both kinds.
+- Widget links use `clefnotes://open|start?student=<id>` (`PracticeLink`), handled in `ContentView`. `PracticeSessionManager.startPractice(for:)` creates and times the session, and `sessionToShow` navigates to it.
+
+### Song filters
+`SongFilters.shared(for: student)` (StudentSongsTab/) holds the piece type, Suzuki book, collection and archived filters. The Songs screen and the add-play song list both use it, so add new filters there. Archived songs are hidden unless Show Archived Songs is on.
+
+### Song media
+`AddMediaSheetCD` has no type picker: the type comes from what was chosen. `MediaLink` (Resources/) is the only place that recognizes YouTube, Spotify and Apple Music links; the sheet uses it to reject bad links and `MediaCellCD` uses it to play them. `PickedMedia` (Resources/) loads a photo or file and checks it opens before anything is saved. Create the `MediaReferenceCD` only at save time, never before an `await`. `AudioPreviewPlayer` and `VideoFilePlayer` play the chosen file before it's added; the Media tab plays saved videos through `SavedVideoPlayer`. Videos need a file on disk: always use `TemporaryFile`, which deletes itself, and never create one in a view's `body`. Stop players in `onDisappear`, not `deinit`, because `VideoPlayer` can keep its player alive for seconds after it's removed.
 
 ### Durations
 Model **v4** adds `PracticeSessionCD.durationSeconds`. Always write durations with `setDuration(seconds:)`, which also keeps `durationMinutes` in sync for older app versions and stats. Read them with `totalSeconds`. **Before release:** deploy the CloudKit schema to Production so `durationSeconds` syncs.
@@ -93,11 +114,12 @@ Clef Notes/
     SessionList/
     StudentNotes/
     Awards/
+    PracticeHabits/   — Goal card, goal & reminder settings
   Main App/           — App/Scene/AppDelegate entry points
   Resources/          — Managers, helpers, shared components
   Theme System/       — AppTheme
   Shared/             — Files compiled into both the app and the widget extension
-ClefNotesWidgets/     — Widget extension (practice timer Live Activity)
+ClefNotesWidgets/     — Widget extension (practice progress and all-students widgets, practice timer Live Activity)
 ```
 
 ## Session history (what was done in the first big session)

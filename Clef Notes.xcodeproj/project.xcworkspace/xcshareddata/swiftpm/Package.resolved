@@ -1,5 +1,5 @@
 {
-  "originHash" : "8d7973fbca51f5beb110a343a4c5c34367001fd0b2000ba10c679b2d28a29cdf",
+  "originHash" : "a9c21d5fc6f4cf99486b7887b3b162f2da836d5290589d5834ffcc093076cf83",
   "pins" : [
     {
       "identity" : "audiokit",
@@ -31,10 +31,10 @@
     {
       "identity" : "purchases-ios-spm",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/RevenueCat/purchases-ios-spm.git",
+      "location" : "https://github.com/RevenueCat/purchases-ios-spm",
       "state" : {
-        "revision" : "d9155fd20755ce900878275d56e4878c7fdfe2c1",
-        "version" : "5.34.0"
+        "revision" : "d654b8b85143c29e5bb73d0ff92f5f5766fbbedc",
+        "version" : "5.91.0"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/TelemetryDeck/SwiftSDK",
       "state" : {
-        "revision" : "a7fd1eb469589a3c8fd8cc3abe19b092b5d674dc",
-        "version" : "2.9.4"
+        "revision" : "58f436299d3f6710bcedc18aff26480aaf1879fc",
+        "version" : "2.14.2"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AudioKit/Tonic",
       "state" : {
-        "revision" : "227c89ea047f928787bec571e487239547f21fe6",
-        "version" : "2.1.0"
+        "revision" : "601eeb26b06ff6edfa391b2fd2d8815ec8231a9b",
+        "version" : "2.1.2"
       }
     }
   ],

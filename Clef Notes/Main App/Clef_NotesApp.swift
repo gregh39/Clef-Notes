@@ -19,6 +19,8 @@ struct Clef_NotesApp: App {
         let config = TelemetryDeck.Config(appID: Clef_NotesApp.getAPIKey(named: "TelemetryDeckAPIKey"))
         TelemetryDeck.initialize(config: config)
 
+        TemporaryFile.removeLeftoverVideos()
+
         let context = PersistenceController.shared.persistentContainer.viewContext
         // Shared so Live Activity button intents can reach the running timer.
         _sessionTimerManager = StateObject(wrappedValue: SessionTimerManager.shared)
@@ -35,6 +37,9 @@ struct Clef_NotesApp: App {
         // Every launch: collections created before model v5 (or by an older version on
         // another device) have no student yet.
         CollectionCD.assignOwnersToLegacyCollections(in: context)
+
+        // Goals, reminders, and widget data follow practice changes from here on.
+        PracticeHabitsManager.shared.start()
     }
 
     private func migrateAudioDurationsIfNeeded(context: NSManagedObjectContext) {

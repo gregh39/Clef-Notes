@@ -32,13 +32,18 @@ struct StatsTabViewCD: View {
     @StateObject private var viewModel: StatsViewModelCD
     @Environment(\.managedObjectContext) private var viewContext
     @State private var path = NavigationPath()
-
+    private let student: StudentCD
 
     init(student: StudentCD) {
+        self.student = student
         _viewModel = StateObject(wrappedValue: StatsViewModelCD(student: student))
     }
     var body: some View {
             Form {
+                Section(header: Text("Practice Goal")) {
+                    PracticeGoalCard(student: student)
+                }
+
                 Section(header: Text("Streaks")) {
                     StreakViewCD(viewModel: viewModel)
                 }

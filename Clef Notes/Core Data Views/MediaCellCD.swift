@@ -2,7 +2,6 @@
 
 import SwiftUI
 import CoreData
-import AVKit
 import WebKit
 import MusicKit
 import PDFKit
@@ -62,57 +61,51 @@ struct MediaCellCD: View {
                 )
                 
             case .localVideo:
-                if let videoData = media.data,
-                   let tempURL = saveToTemporaryFile(data: videoData) {
-                    VideoPlayer(player: AVPlayer(url: tempURL))
-                        .frame(height: 200).cornerRadius(8)
+                SavedVideoPlayer(data: media.data, audioPlayerManager: audioPlayerManager)
+                customTitleText
+
+            case .sheetMusic:
+                if let data = media.data {
+                    Button(action: { showingSheetMusicDetail = true }) {
+                        SheetMusicPreview(data: data, title: customTitle)
+                    }
+                    .buttonStyle(.plain)
+                    .sheet(isPresented: $showingSheetMusicDetail) {
+                        SheetMusicDetailView(data: data, title: media.title ?? "Sheet Music")
+                    }
                 } else {
-                    Text("Video data is missing.").foregroundColor(.red)
+                    Text("Sheet music is missing.").foregroundColor(.red)
                 }
 
-            case .youtubeVideo, .spotifyLink, .appleMusicLink, .sheetMusic:
-                
-                if media.type == .sheetMusic {
-                    if let data = media.data {
-                        Button(action: { showingSheetMusicDetail = true }) {
-                            SheetMusicPreview(data: data)
-                        }
-                        .buttonStyle(.plain)
-                        .sheet(isPresented: $showingSheetMusicDetail) {
-                            SheetMusicDetailView(data: data, title: media.title ?? "Sheet Music")
-                        }
-                    }
-                } else if let url = media.url {
-                    switch media.type {
-                    case .youtubeVideo:
-                        if let id = extractYouTubeID(from: url) {
-                            YouTubePlayerView(videoID: id)
-                        }
-                    case .spotifyLink:
-                        if let embedURL = URL(string: url.absoluteString.replacingOccurrences(of: "/track/", with: "/embed/track/")) {
-                             WebView(url: embedURL).frame(height: 200).cornerRadius(8)
-                        }
-                    case .appleMusicLink:
-                        if let songID = extractAppleMusicID(from: url) {
-                            AppleMusicPlayerView(songID: songID)
-                        }
-                    default: EmptyView()
+            case .youtubeVideo, .spotifyLink, .appleMusicLink:
+                if let url = media.url, let link = MediaLink(url: url) {
+                    MediaLinkPlayer(link: link)
+                    customTitleText
+                } else {
+                    // Older versions could save links that don't work.
+                    customTitleText
+                    Text("This link can’t be played here.").foregroundStyle(.secondary)
+                    if let url = media.url, url.scheme?.hasPrefix("http") == true {
+                        Link("Open Link", destination: url)
                     }
                 }
+
             default:
                  Text("Unsupported media type")
             }
         }
     }
-    
-    private func saveToTemporaryFile(data: Data) -> URL? {
-        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
-        do {
-            try data.write(to: tempURL)
-            return tempURL
-        } catch {
-            print("Failed to write video data to temporary file: \(error)")
-            return nil
+
+    /// The media's name, unless it's just the default for its type (already the section header).
+    private var customTitle: String? {
+        guard let title = media.title, !title.isEmpty, title != media.type?.rawValue else { return nil }
+        return title
+    }
+
+    @ViewBuilder
+    private var customTitleText: some View {
+        if let customTitle {
+            Text(customTitle).font(.headline)
         }
     }
 }
@@ -120,6 +113,8 @@ struct MediaCellCD: View {
 // A view for the sheet music preview in the list.
 private struct SheetMusicPreview: View {
     let data: Data
+    /// Nil when it was never named.
+    let title: String?
     
     var body: some View {
         HStack {
@@ -137,8 +132,14 @@ private struct SheetMusicPreview: View {
                     .background(Color(UIColor.secondarySystemBackground))
                     .cornerRadius(8)
             }
-            Text("Tap to view")
-                .font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                if let title {
+                    Text(title).font(.headline)
+                    Text("Tap to view").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Tap to view").font(.headline)
+                }
+            }
             Spacer()
         }
     }
@@ -164,6 +165,14 @@ struct NoteCellCD: View {
 
 private struct WebView: UIViewRepresentable {
     let url: URL
+
+    /// Remembers the loaded page, so redrawing the view doesn't reload it.
+    final class Coordinator {
+        var loadedURL: URL?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIView(context: Context) -> WKWebView {
         let webViewConfiguration = WKWebViewConfiguration()
         webViewConfiguration.allowsInlineMediaPlayback = true
@@ -172,7 +181,9 @@ private struct WebView: UIViewRepresentable {
     }
     
     func updateUIView(_ uiView: WKWebView, context: Context) {
-        
+        guard context.coordinator.loadedURL != url else { return }
+        context.coordinator.loadedURL = url
+
         let bundleId = Bundle.main.bundleIdentifier ?? ""
         let referrer = "https://\(bundleId)".lowercased()
         let referrerUrl = URL(string: referrer)!
@@ -196,18 +207,20 @@ private struct YouTubePlayerView: View {
     }
 }
 
-private func extractYouTubeID(from url: URL) -> String? {
-    let host = url.host?.lowercased()
-    let path = url.path
-    
-    if host?.contains("youtube.com") == true,
-       let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-       let v = queryItems.first(where: { $0.name == "v" })?.value {
-        return v
-    } else if host?.contains("youtu.be") == true {
-        return String(path.dropFirst())
+/// Plays a recognized link. Used in the Media tab and as the preview in Add Media.
+struct MediaLinkPlayer: View {
+    let link: MediaLink
+
+    var body: some View {
+        switch link {
+        case .youTube(let videoID):
+            YouTubePlayerView(videoID: videoID)
+        case .spotify(let embedURL):
+            WebView(url: embedURL).frame(height: 200).cornerRadius(8)
+        case .appleMusic(let songID):
+            AppleMusicPlayerView(songID: MusicItemID(songID))
+        }
     }
-    return nil
 }
 
 // MARK: - Apple Music Views
@@ -297,15 +310,6 @@ private struct AppleMusicPlayerView: View {
     private func updatePlaybackState() {
         self.isPlaying = SystemMusicPlayer.shared.state.playbackStatus == .playing
     }
-}
-
-private func extractAppleMusicID(from url: URL) -> MusicItemID? {
-    guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-          let queryItems = components.queryItems,
-          let idString = queryItems.first(where: { $0.name == "i" })?.value else {
-        return nil
-    }
-    return MusicItemID(idString)
 }
 
 // MARK: - Zooming Scroll View
