@@ -8,6 +8,17 @@
 		<string>AppIcon</string>
 		<string>AltoClefIcon</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.clefnotesapp.Clef-Notes</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>clefnotes</string>
+			</array>
+		</dict>
+	</array>
 	<key>CKSharingSupported</key>
 	<true/>
 	<key>RevenueCatAPIKey</key>

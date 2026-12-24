@@ -2,6 +2,7 @@ import Foundation
 import CoreData
 import AVFoundation
 import Combine
+import TelemetryDeck
 
 /// App-level state for "the session you're practicing in".
 ///
@@ -26,6 +27,9 @@ final class PracticeSessionManager: ObservableObject {
     /// The session whose detail screen is on screen right now, if any. The practice bar uses
     /// it to decide whether tapping it should navigate back to the session.
     @Published private(set) var visibleSessionScreen: PracticeSessionCD?
+
+    /// A session a widget asked to show. `StudentDetailNavigationView` navigates to it and clears it.
+    @Published var sessionToShow: PracticeSessionCD?
 
     /// Shared so it keeps playing after its sheet is dismissed.
     let metronome = MetronomeEngine()
@@ -52,6 +56,34 @@ final class PracticeSessionManager: ObservableObject {
             let deleted = note.userInfo?[NSDeletedObjectsKey] as? Set<NSManagedObject> ?? []
             guard !deleted.isEmpty else { return }
             MainActor.assumeIsolated { self?.handleDeleted(deleted) }
+        }
+    }
+
+    // MARK: - Starting from a widget
+
+    /// Shows the student's running session, or creates one and starts its timer.
+    func startPractice(for student: StudentCD) {
+        let timer = SessionTimerManager.shared
+        if let running = timer.activeSession, running.student == student {
+            timer.resume()
+            sessionToShow = running
+            return
+        }
+
+        let session = PracticeSessionCD(context: viewContext)
+        session.day = .now
+        session.setDuration(seconds: 0)
+        session.studentID = student.id
+        session.title = SettingsManager.shared.defaultSessionTitle
+        session.student = student
+        do {
+            try viewContext.save()
+            TelemetryDeck.signal("session_created", parameters: ["source": "widget"])
+            timer.start(session: session)
+            sessionToShow = session
+        } catch {
+            viewContext.delete(session)
+            print("Failed to start practice from widget: \(error)")
         }
     }
 

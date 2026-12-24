@@ -11,6 +11,8 @@ import SwiftUI
 @main
 struct ClefNotesWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        PracticeProgressWidget()
+        AllStudentsWidget()
         PracticeTimerLiveActivity()
     }
 }

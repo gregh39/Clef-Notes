@@ -81,8 +81,6 @@ class SettingsManager: ObservableObject {
     @AppStorage("defaultSessionTitle") var defaultSessionTitle: String = "Practice"
     @AppStorage("defaultSessionDuration") var defaultSessionDuration: Int = 0
     
-    @Published var practiceRemindersEnabled: Bool
-    @Published var practiceReminderTime: Date
 
     // MARK: - Tools
     @AppStorage("a4Frequency") var a4Frequency: Double = 440.0 {
@@ -98,42 +96,8 @@ class SettingsManager: ObservableObject {
 
     // MARK: - Awards & Notifications
     @AppStorage("awardNotificationsEnabled") var awardNotificationsEnabled: Bool = true
-    @AppStorage("weeklyGoalEnabled") var weeklyGoalEnabled: Bool = false
-    @AppStorage("weeklyGoalMinutes") var weeklyGoalMinutes: Int = 120
     
-    private var cancellables = Set<AnyCancellable>()
-    private let practiceRemindersEnabledKey = "practiceRemindersEnabled"
-    private let practiceReminderTimeKey = "practiceReminderTime"
-    
-    private init() {
-        // Load initial values from UserDefaults
-        practiceRemindersEnabled = UserDefaults.standard.bool(forKey: practiceRemindersEnabledKey)
-        if let timeInterval = UserDefaults.standard.object(forKey: practiceReminderTimeKey) as? TimeInterval {
-            practiceReminderTime = Date(timeIntervalSinceReferenceDate: timeInterval)
-        } else {
-            // Default to 7 PM if no time is set
-            practiceReminderTime = Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date())!
-        }
-        
-        let settingsChangedPublisher = Publishers.CombineLatest($practiceRemindersEnabled, $practiceReminderTime)
-            .dropFirst()
-            .debounce(for: .seconds(0.5), scheduler: RunLoop.main)
-
-        settingsChangedPublisher
-            .sink { [weak self] enabled, time in
-                guard let self = self else { return }
-
-                UserDefaults.standard.set(enabled, forKey: self.practiceRemindersEnabledKey)
-                UserDefaults.standard.set(time.timeIntervalSinceReferenceDate, forKey: self.practiceReminderTimeKey)
-
-                if enabled {
-                    NotificationManager.shared.schedulePracticeReminder()
-                } else {
-                    NotificationManager.shared.cancelPracticeReminder()
-                }
-            }
-            .store(in: &cancellables)
-    }
+    private init() {}
     
     /// Applies `effectiveAppIcon` to the home screen (no-op if it's already set).
     func setAppIcon() {

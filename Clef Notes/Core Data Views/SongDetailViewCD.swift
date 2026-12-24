@@ -203,6 +203,9 @@ struct SongDetailViewCD: View {
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button {
+                    // Don't let it play over the previews in the sheet.
+                    if audioPlayerManager.isPlaying { audioPlayerManager.pause() }
+                    VideoFilePlayer.pauseCurrent()
                     showingAddMediaSheet = true
                 } label: {
                     Label("Add Media", systemImage: "folder.badge.plus")
@@ -237,6 +240,7 @@ struct SongDetailViewCD: View {
         .sheet(item: $mediaReferenceToRename, onDismiss: { newTitleText = "" }) { media in
             RenameTitleSheet(
                 title: media.title ?? "",
+                defaultTitle: media.type?.rawValue ?? "Media",
                 onSave: { newTitle in
                     media.title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                     try? viewContext.save()
@@ -958,10 +962,12 @@ private struct ActivityViewController: UIViewControllerRepresentable {
 private struct RenameTitleSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var titleText: String
+    let defaultTitle: String
     let onSave: (String) -> Void
     
-    init(title: String, onSave: @escaping (String) -> Void) {
+    init(title: String, defaultTitle: String = "Recording", onSave: @escaping (String) -> Void) {
         _titleText = State(initialValue: title)
+        self.defaultTitle = defaultTitle
         self.onSave = onSave
     }
     
@@ -981,7 +987,7 @@ private struct RenameTitleSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         let trimmed = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
-                        onSave(trimmed.isEmpty ? "Recording" : trimmed)
+                        onSave(trimmed.isEmpty ? defaultTitle : trimmed)
                         dismiss()
                     }
                 }

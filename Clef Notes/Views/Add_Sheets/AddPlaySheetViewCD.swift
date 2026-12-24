@@ -15,12 +15,14 @@ struct AddPlaySheetViewCD: View {
     @State private var selectedSong: SongCD? = nil
     @State private var selectedPlayType: PlayType? = nil
     @State private var searchText = ""
-    @State private var selectedPieceType: PieceType? = nil
+    /// The same filters as the Songs screen.
+    @ObservedObject private var filters: SongFilters
 
     @State private var addPlayTip = AddPlaySheetTip()
 
     init(session: PracticeSessionCD, showingAddPlaySheet: Binding<Bool>, showingAddSongSheet: Binding<Bool>) {
         self.session = session
+        self.filters = SongFilters.shared(for: session.student)
         self._showingAddPlaySheet = showingAddPlaySheet
         self._showingAddSongSheet = showingAddSongSheet
         
@@ -41,22 +43,7 @@ struct AddPlaySheetViewCD: View {
     }
     
     private var filteredSongs: [SongCD] {
-        var songsToFilter = Array(songs)
-        
-        if let type = selectedPieceType {
-            songsToFilter = songsToFilter.filter { $0.pieceType == type }
-        }
-        
-        if !searchText.isEmpty {
-            songsToFilter = songsToFilter.filter { $0.title?.localizedCaseInsensitiveContains(searchText) ?? false }
-        }
-        
-        return songsToFilter
-    }
-    
-    private var availablePieceTypes: [PieceType] {
-        let allTypes = songs.compactMap { $0.pieceType }
-        return Array(Set(allTypes)).sorted { $0.rawValue < $1.rawValue }
+        filters.apply(to: songs, searchText: searchText)
     }
     
     var body: some View {
@@ -67,7 +54,7 @@ struct AddPlaySheetViewCD: View {
                         TipView(addPlayTip)
                         
                         if filteredSongs.isEmpty {
-                            ContentUnavailableView.search(text: searchText)
+                            NoMatchingSongsView(searchText: searchText)
                         } else {
                             let normalSongs = filteredSongs.filter { $0.pieceType == nil || $0.pieceType == .song }
                             let groupedByStatus = Dictionary(grouping: normalSongs, by: { $0.songStatus })
@@ -141,7 +128,7 @@ struct AddPlaySheetViewCD: View {
                 }, isDisabled: selectedSong == nil)
             }
             .navigationTitle("Choose Song")
-            .searchable(text: $searchText, prompt: "Find a song...")
+            .searchable(text: $searchText, prompt: "Search Songs or Composers")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -156,27 +143,8 @@ struct AddPlaySheetViewCD: View {
                     }
                 }
                 
-                ToolbarItemGroup(placement: .confirmationAction) {
-                    Menu {
-                        Button {
-                            selectedPieceType = nil
-                        } label: {
-                            Label("All", systemImage: selectedPieceType == nil ? "checkmark" : "")
-                        }
-                        
-                        Divider()
-                        
-                        ForEach(availablePieceTypes, id: \.self) { type in
-                            Button {
-                                selectedPieceType = type
-                            } label: {
-                                Label(type.rawValue, systemImage: selectedPieceType == type ? "checkmark" : "")
-                            }
-                        }
-                    } label: {
-                        Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
-                            .symbolVariant(selectedPieceType == nil ? .none : .fill)
-                    }
+                ToolbarItem(placement: .topBarTrailing) {
+                    SongFilterButton(filters: filters, songs: Array(songs), isSuzuki: session.student?.suzukiStudent?.boolValue == true)
                 }
             }
         }
@@ -197,28 +165,6 @@ struct AddPlaySheetViewCD: View {
             try viewContext.save()
         } catch {
             print("Failed to save play: \(error)")
-        }
-    }
-}
-
-private struct FilterButton: View {
-    let title: String
-    let type: PieceType?
-    @Binding var selectedType: PieceType?
-    
-    private var isSelected: Bool { selectedType == type }
-    
-    var body: some View {
-        Button(action: {
-            withAnimation { selectedType = type }
-        }) {
-            Text(title)
-                .textCase(.none)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .background(isSelected ? Color.accentColor : Color.gray.opacity(0.2))
-                .foregroundColor(isSelected ? .white : .primary)
-                .clipShape(Capsule())
         }
     }
 }

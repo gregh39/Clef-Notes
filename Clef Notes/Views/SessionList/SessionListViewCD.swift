@@ -12,6 +12,7 @@ struct SessionListViewCD: View {
 
     @State private var sessionToDelete: PracticeSessionCD? = nil
     @State private var searchText = ""
+    @ObservedObject private var habits = PracticeHabitsManager.shared
     
 
     private var filteredSessions: [PracticeSessionCD] {
@@ -59,6 +60,9 @@ struct SessionListViewCD: View {
                     ContentUnavailableView.search(text: searchText)
                 } else {
                     List {
+                        if searchText.isEmpty, habits.goal(for: student) != nil {
+                            Section { PracticeGoalCard(student: student) }
+                        }
                         ForEach(filteredSessions) { session in
                             Section {
                                 if #available(iOS 26.0, *) {

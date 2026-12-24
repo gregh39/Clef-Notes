@@ -24,37 +24,6 @@ class NotificationManager {
         }
     }
     
-    // Schedules a repeating daily reminder at the user-specified time.
-    @MainActor func schedulePracticeReminder() {
-        // Permission is requested lazily, the first time a feature actually needs it.
-        // After the user has answered once, this call returns without prompting.
-        requestAuthorization()
-
-        let content = UNMutableNotificationContent()
-        content.title = "Practice Reminder"
-        content.body = "Time for your daily practice session!"
-        content.sound = .default
-
-        // Use the user-defined time from SettingsManager
-        let reminderTime = SettingsManager.shared.practiceReminderTime
-        let dateComponents = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
-        
-        // Create a trigger that repeats daily at the specified time.
-        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
-
-        let request = UNNotificationRequest(identifier: "practiceReminder", content: content, trigger: trigger)
-        
-        // Remove any existing reminder before adding a new one to ensure the time is updated.
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["practiceReminder"])
-        UNUserNotificationCenter.current().add(request)
-        print("Repeating practice reminder scheduled for \(dateComponents.hour ?? 0):\(String(format: "%02d", dateComponents.minute ?? 0)) daily.")
-    }
-    
-    func cancelPracticeReminder() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["practiceReminder"])
-        print("Practice reminder canceled.")
-    }
-    
     func sendAwardNotification(award: Award) {
         requestAuthorization()
 

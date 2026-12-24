@@ -22,6 +22,29 @@ struct ContentView: View {
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     var body: some View {
+        rootContent
+            .onOpenURL { url in
+                guard let link = PracticeLink(url: url) else { return }
+                open(link)
+            }
+    }
+
+    /// Handles a tap on a widget. Links to students that no longer exist are ignored.
+    private func open(_ link: PracticeLink) {
+        let id = switch link {
+        case .open(let studentID), .start(let studentID): studentID
+        }
+        guard let student = students.first(where: { PracticeHabitsManager.key(for: $0) == id }) else { return }
+        showingSideMenu = false
+        showingAddSheet = false
+        selectedStudent = student
+        if case .start = link {
+            PracticeSessionManager.shared.startPractice(for: student)
+        }
+    }
+
+    @ViewBuilder
+    private var rootContent: some View {
         if #available(iOS 18.0, *) {
             Group {
                 // If a student is selected, show their detail view.
@@ -51,7 +74,7 @@ struct ContentView: View {
             }
             .onAppear {
                 // On launch, try to restore the last selected student.
-                if let studentID = selectedStudentID,
+                if selectedStudent == nil, let studentID = selectedStudentID,
                    let student = students.first(where: { $0.id?.uuidString == studentID }) {
                     selectedStudent = student
                 }
@@ -94,7 +117,7 @@ struct ContentView: View {
             }
             .onAppear {
                 // On launch, try to restore the last selected student.
-                if let studentID = selectedStudentID,
+                if selectedStudent == nil, let studentID = selectedStudentID,
                    let student = students.first(where: { $0.id?.uuidString == studentID }) {
                     selectedStudent = student
                 }
