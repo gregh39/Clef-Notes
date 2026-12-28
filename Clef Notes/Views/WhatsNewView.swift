@@ -24,12 +24,10 @@ struct WhatsNewView: View {
             NeighborsPreview(instrument: .violin, pageFraction: 0.36)
             OnboardingFootnote("You can change this any time in Settings.")
             VStack(alignment: .leading, spacing: 22) {
+                FeatureLine(icon: "gamecontroller", title: "New Games",
+                            detail: "Sing with the Mouse Choir, train your ear and learn to read notes.")
                 FeatureLine(icon: "waveform", title: "Better Recordings",
                             detail: "Starting the metronome no longer cuts a recording short.")
-                if #available(iOS 26.0, *) {
-                    FeatureLine(icon: "rectangle.split.2x1", title: "More Room",
-                                detail: "On iPad and iPhone Duo, lists stay open beside your session or song.")
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)

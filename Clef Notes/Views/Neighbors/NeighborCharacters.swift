@@ -496,17 +496,22 @@ extension Neighbor {
 extension Neighbor {
     /// The whole quartet, side by side and about 110 wide, or just Pip and Dot where space is tight.
     static func drawMice(_ pen: NeighborsPen, _ mood: NeighborsMood, onlyTwo: Bool = false) {
-        drawMouse(pen.at(onlyTwo ? -14 : -41, 0), mood, fur: Tint(0xB9A9A0), outfit: Tint(0xE2574C), seed: 0.3, wears: .bowTie)
-        drawMouse(pen.at(onlyTwo ? 13 : -14, 0), mood, fur: Tint(0xE9D3B8), outfit: Tint(0xD63F7C), seed: 1.4, wears: .bow)
+        drawMouse(pen.at(onlyTwo ? -14 : -41, 0), mood, .pip)
+        drawMouse(pen.at(onlyTwo ? 13 : -14, 0), mood, .dot)
         guard !onlyTwo else { return }
-        drawMouse(pen.at(13, 0, scale: 0.92), mood, fur: Tint(0xC98F62), outfit: Tint(0x2F8F8C), seed: 2.2, wears: .beret)
-        drawMouse(pen.at(44, 0, scale: 1.16), mood, fur: Tint(0x9A94A8), outfit: Tint(0xF2A93B), seed: 3.1, wears: .scarf)
+        drawMouse(pen.at(13, 0), mood, .crumb)
+        drawMouse(pen.at(44, 0), mood, .tiny)
     }
 
-    private enum MouseOutfit { case bowTie, bow, beret, scarf }
+    /// One mouse without an instrument, for Mouse Choir. `voice` is 1 while singing.
+    static func drawSinger(_ pen: NeighborsPen, _ mood: NeighborsMood, _ mouse: ChoirMouse, voice: Double, moves: Bool) {
+        drawMouse(pen.at(0, moves ? voice * -3 : 0), mood, mouse, voice: voice)
+    }
 
-    /// One mouse, about 42 tall. The one in the scarf plays the cello and the others play violins.
-    private static func drawMouse(_ pen: NeighborsPen, _ mood: NeighborsMood, fur: Tint, outfit: Tint, seed: Double, wears: MouseOutfit) {
+    /// One mouse, about 42 tall. The one in the scarf plays the cello and the others play violins,
+    /// unless they're singing (`voice`).
+    private static func drawMouse(_ pen: NeighborsPen, _ mood: NeighborsMood, _ mouse: ChoirMouse, voice: Double? = nil) {
+        let pen = pen.at(0, 0, scale: mouse.size), fur = mouse.fur, outfit = mouse.outfit, seed = mouse.seed, wears = mouse.wears
         let shade = fur.blended(with: .ink, 0.16), cream = fur.blended(with: .white, 0.72)
         let pink = Tint(0xF5A6B0), wood = Tint(0xB5652F), woodDark = Tint(0x7E4320)
         let music = mood.music
@@ -533,13 +538,17 @@ extension Neighbor {
         head.oval(0, -21.6, 5.6, 4.2, cream)
         head.oval(-7, -22, 2.1, 1.4, .blush, 0.4)
         head.oval(7, -22, 2.1, 1.4, .blush, 0.4)
-        head.eye(-4.3, -26.4, size: 1.6, t: mood.t, seed: seed, closed: music)
-        head.eye(4.3, -26.4, size: 1.6, t: mood.t, seed: seed, closed: music)
+        head.eye(-4.3, -26.4, size: 1.6, t: mood.t, seed: seed, closed: voice ?? music)
+        head.eye(4.3, -26.4, size: 1.6, t: mood.t, seed: seed, closed: voice ?? music)
         for side in [-1.0, 1.0] {
             head.line([p(side * 5, -22.4), p(side * 12, -23.6)], shade, width: 0.5)
             head.line([p(side * 5, -21.4), p(side * 12, -20.6)], shade, width: 0.5)
         }
-        head.curve(p(-2.4, -20.4), p(0, -18.2 + music * 0.6), p(2.4, -20.4), Tint(0x6B3A3A), width: 0.9)
+        if let voice, voice > 0.1 {
+            head.oval(0, -19.4, 2.4, 0.6 + voice * 2.2, Tint(0x6B3A3A))
+        } else {
+            head.curve(p(-2.4, -20.4), p(0, -18.2 + music * 0.6), p(2.4, -20.4), Tint(0x6B3A3A), width: 0.9)
+        }
         head.oval(0, -22.8, 1.6, 1.2, Tint(0xE86F80))
 
         switch wears {
@@ -559,7 +568,14 @@ extension Neighbor {
             body.box(-6.4, -16, -2.6, -8, outfit.blended(with: .ink, 0.1), radius: 1.2)
         }
 
-        if wears == .scarf {
+        if let voice {
+            // Arms open wide for the high notes, and the low ones.
+            for side in [-1.0, 1.0] {
+                let hand = mix(p(side * 7, -7), p(side * 14, -19), voice)
+                body.curve(p(side * 6.6, -13), p(side * 11.5, -10), hand, shade, width: 2.8)
+                body.oval(hand.x, hand.y, 1.8, 1.8, pink)
+            }
+        } else if wears == .scarf {
             // The cello stands in front of him.
             let cello = body.turned(8, around: 2, 0)
             cello.line([p(2, 1), p(2, -4)], .ink, width: 0.8)
@@ -588,6 +604,55 @@ extension Neighbor {
             body.line([hand, mix(p(-10, 1), p(hand.x + 8, hand.y - 11), music)], woodDark, width: 0.8)
             body.curve(p(-6.6, -13), p(-10.5, -9), hand, shade, width: 2.8)
             body.oval(hand.x, hand.y, 1.8, 1.8, pink)
+        }
+    }
+}
+
+private enum MouseOutfit { case bowTie, bow, beret, scarf }
+
+extension ChoirMouse {
+    var outfit: Tint {
+        switch self {
+        case .tiny: Tint(0xF2A93B)
+        case .pip: Tint(0xE2574C)
+        case .dot: Tint(0xD63F7C)
+        case .crumb: Tint(0x2F8F8C)
+        }
+    }
+
+    fileprivate var fur: Tint {
+        switch self {
+        case .tiny: Tint(0x9A94A8)
+        case .pip: Tint(0xB9A9A0)
+        case .dot: Tint(0xE9D3B8)
+        case .crumb: Tint(0xC98F62)
+        }
+    }
+
+    fileprivate var size: Double {
+        switch self {
+        case .tiny: 1.16
+        case .pip, .dot: 1
+        case .crumb: 0.92
+        }
+    }
+
+    /// Keeps them from blinking together.
+    fileprivate var seed: Double {
+        switch self {
+        case .tiny: 3.1
+        case .pip: 0.3
+        case .dot: 1.4
+        case .crumb: 2.2
+        }
+    }
+
+    fileprivate var wears: MouseOutfit {
+        switch self {
+        case .tiny: .scarf
+        case .pip: .bowTie
+        case .dot: .bow
+        case .crumb: .beret
         }
     }
 }

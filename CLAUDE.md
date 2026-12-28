@@ -1,7 +1,7 @@
 # Clef Notes — Project Context
 
 ## What the app is
-Music practice tracker for iOS. Teachers log students, practice sessions, songs, plays, notes, and recordings. Includes a metronome, pitch tuner, pitch ear-training game, stats/streaks, awards, and CloudKit sharing.
+Music practice tracker for iOS. Teachers log students, practice sessions, songs, plays, notes, and recordings. Includes a metronome, pitch tuner, three music games, stats/streaks, awards, and CloudKit sharing.
 
 - **Bundle ID:** `com.clefnotesapp.Clef-Notes`
 - **Current version:** 1.5 (build 5)
@@ -53,7 +53,7 @@ The SIL performance inliner (`isCallerAndCalleeLayoutConstraintsCompatible`) cra
 `Clef_Notes.entitlements` is used by both Debug and Release, so its `icloud-container-environment` and `aps-environment` decide which iCloud data every build uses. Use Development to try model changes, and Production for releases. Deploy the schema in CloudKit Console before releasing a new model version.
 
 ### Audio session arbitration
-`AudioManager` is the single gatekeeper for `AVAudioSession`. Clients (`.metronome`, `.tuner`, `.recorder`, `.player`) call `requestSession(for:)` and `releaseSession(for:)`. `requestSession` changes the category on the active session (no `setActive(false)` first — that fails with "busy" while other I/O runs). Several clients can hold the session at once. While one of them uses the microphone, the category and mode are left alone, because changing them silently ends a running recording (`.playAndRecord` also plays sound, so every client still works). `releaseSession` always clears that client's ownership and deactivates only when nobody is left. Always go through `AudioManager.shared` (its `init` is private), and release whatever you request. `AVAudioRecorder.isRecording` and `currentTime` keep going after its audio is cut off, so `AudioRecorderManager` watches the file grow instead and shows the recording as paused if it stops. There is **no** timer client and **no** silent audio track — don't reintroduce either (App Review guideline 2.5.4 risk).
+`AudioManager` is the single gatekeeper for `AVAudioSession`. Clients (`.metronome`, `.tuner`, `.recorder`, `.player`, `.game`) call `requestSession(for:)` and `releaseSession(for:)`. `requestSession` changes the category on the active session (no `setActive(false)` first — that fails with "busy" while other I/O runs). Several clients can hold the session at once. While one of them uses the microphone, the category and mode are left alone, because changing them silently ends a running recording (`.playAndRecord` also plays sound, so every client still works). `releaseSession` always clears that client's ownership and deactivates only when nobody is left. Always go through `AudioManager.shared` (its `init` is private), and release whatever you request. `AVAudioRecorder.isRecording` and `currentTime` keep going after its audio is cut off, so `AudioRecorderManager` watches the file grow instead and shows the recording as paused if it stops. There is **no** timer client and **no** silent audio track — don't reintroduce either (App Review guideline 2.5.4 risk).
 
 ### Metronome
 `MetronomeEngine` (Views/) schedules clicks on an `AVAudioPlayerNode` at exact sample times with a ~150 ms lookahead, driven from a private serial queue. It is not driven by `Timer`. It restarts itself after `AVAudioEngineConfigurationChange` and interruptions. UI animations follow `engine.beatPulse`, which fires when each click reaches the speaker.
@@ -107,6 +107,16 @@ Each student has an illustrated apartment building, Clef Court (`Views/Neighbors
 - **Tone:** most readers are children, so every note must sound fine coming from a stranger. Neighbors enjoy the music; they never spy, wait outside a door or window, ask a child to come over or keep a secret, or sound sinister. Even Mr. Pruitt's grumbling must be clearly affectionate and never put down the playing. A line that names another neighbor needs a `days` range starting after that neighbor's `arrival`, unless its author arrives later.
 - All the art is drawn in code with `Canvas` (`NeighborsPen`, `NeighborCharacters`, `NeighborsBuilding`); there are no image files. Drawings are functions of `NeighborsMood`, and Reduce Motion holds them still.
 
+### Games
+Side menu → Games (`Views/Games/`) opens Mouse Choir, the Pitch Game and Name That Note. All are free and work without a student.
+- **Pitch Game** (`PitchGame`): every question plays a first note to compare with, because naming a note on its own takes perfect pitch. Levels go from Higher or Lower to all 12 notes, and none is locked. Three Notes picks a new trio for every question and starts from its lowest note; the last two levels start from C. Mrs. Okafor hosts, unless The Neighbors is turned off.
+- **Mouse Choir** (`MouseChoir`): the tune grows by one note each round, with two second chances. `ChoirMouse` also holds each mouse's look, used by the quartet in the building. The mice sing here even before they've moved into 4B, and when The Neighbors is off.
+- **Name That Note** (`NoteGame`): name the note on the staff in treble, alto or bass clef. The clef starts as the one the student's instrument usually reads (`Clef.usual(for:)`) and is remembered per student, with separate best scores for each clef. Mr. Pruitt hosts. `StaffView` draws the staff and scales the clefs from Apple Symbols so they sit on their lines.
+- The Pitch Game and Name That Note share their level rows, answers, Next button and results (`GameParts`).
+- `GameSound` makes the notes in code (no sound files) and tunes them to `a4Frequency`. Call `stop()` when a game leaves the screen, so it releases the `.game` audio client.
+- Best scores (`GameScores`) are kept per student in UserDefaults on the device, never in Core Data.
+- Same tone as the Neighbors: a miss is met kindly, and a right answer is never taken away. At accessibility text sizes these two hide the portrait so the answers fit.
+
 ### Screen sizes (iPhone Duo, iPhone SE, iPad)
 Layouts adapt to the space they measure, never to the device, idiom or orientation. The iPhone Duo's screens are 466×678 pt closed and 951×669 pt open or half open. The system puts its status bar, toolbar and tabs in a strip down the trailing edge, so the leading and trailing safe areas differ, and half open it moves sheets to the left half.
 - Don't use the size class inside a sheet: it's compact even on the open screen. Measure with `onGeometryChange`. When measuring height, put `.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)` before it, or content that doesn't fit reports its own height.
@@ -153,6 +163,7 @@ Clef Notes/
     Awards/
     PracticeHabits/   — Goal card, goal & reminder settings
     Neighbors/        — Clef Court: neighbors, their notes, the building and mailbox
+    Games/            — Mouse Choir, the Pitch Game and Name That Note
   Main App/           — App/Scene/AppDelegate entry points
   Resources/          — Managers, helpers, shared components
   Theme System/       — AppTheme

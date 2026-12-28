@@ -159,7 +159,7 @@ struct SideMenuView: View {
                         }
                     }
                     
-                    ToolsSectionView(showingPaywall: $showingPaywall)
+                    ToolsSectionView(student: student, showingPaywall: $showingPaywall)
                         .environmentObject(subscriptionManager)
                     
                     AppSettingsView(student: student)
@@ -329,6 +329,7 @@ private struct AppSettingsView: View {
 }
 
 private struct ToolsSectionView: View {
+    let student: StudentCD?
     @EnvironmentObject var subscriptionManager: SubscriptionManager
 
     /// Presented by SideMenuView: a sheet attached inside the List gets torn down when the
@@ -348,8 +349,8 @@ private struct ToolsSectionView: View {
         }
 
         Section{
-            NavigationLink(destination: PitchGameView()) {
-                Label("Pitch Game", systemImage: "gamecontroller")
+            NavigationLink(destination: GamesView(student: student)) {
+                Label("Games", systemImage: "gamecontroller")
             }
 
             // The metronome and tuner are always free inside a practice session (practice

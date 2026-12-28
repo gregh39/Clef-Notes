@@ -274,7 +274,7 @@ private struct WelcomePage: View {
                 FeatureLine(icon: "timer", title: "Track Practice",
                             detail: "Time each session and log songs, plays and notes.")
                 FeatureLine(icon: "metronome", title: "Practice Tools",
-                            detail: "Use a metronome, tuner and recorder as you play.")
+                            detail: "Use a metronome, tuner, recorder and music games.")
                 FeatureLine(icon: "music.note.list", title: "Organize Your Music",
                             detail: "Keep songs, recordings, videos and sheet music together.")
                 FeatureLine(icon: "chart.bar.fill", title: "See Progress",

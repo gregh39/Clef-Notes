@@ -139,6 +139,10 @@ extension NeighborLetterList where Header == EmptyView {
 struct NeighborPortrait: View {
     let neighbor: Neighbor
     let isAnimated: Bool
+    /// 1 while there's something to dance to.
+    var music = 0.0
+    /// 1 brings out Mr. Pruitt's smile.
+    var charmed = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date.now
 
@@ -151,7 +155,7 @@ struct NeighborPortrait: View {
                 // Portraits are drawn for a space 142 points tall.
                 let scale = size.height / 150
                 neighbor.drawPortrait(pen.at(0, size.height - 142 * scale, scale: scale),
-                                      CGSize(width: size.width / scale, height: 142), NeighborsMood(t: t))
+                                      CGSize(width: size.width / scale, height: 142), NeighborsMood(t: t, music: music, charmed: charmed))
             }
         }
         .accessibilityHidden(true)
