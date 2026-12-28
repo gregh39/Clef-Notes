@@ -20,9 +20,26 @@ struct ContentView: View {
     @State private var showingSideMenu = false
 
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+    @AppStorage(WhatsNewView.lastSeenKey) private var lastSeenRelease = ""
+
+    private enum LaunchScreen: Identifiable {
+        case onboarding, whatsNew
+        var id: Self { self }
+    }
+
+    private var launchScreen: LaunchScreen? {
+        if !hasCompletedOnboarding { return .onboarding }
+        return lastSeenRelease == WhatsNewView.release ? nil : .whatsNew
+    }
 
     var body: some View {
         rootContent
+            .fullScreenCover(item: .constant(launchScreen)) { screen in
+                switch screen {
+                case .onboarding: OnboardingView(onFinish: finishOnboarding)
+                case .whatsNew: WhatsNewView { lastSeenRelease = WhatsNewView.release }
+                }
+            }
             .onOpenURL { url in
                 guard let link = PracticeLink(url: url) else { return }
                 open(link)
@@ -45,6 +62,7 @@ struct ContentView: View {
 
     private func finishOnboarding(with student: StudentCD?) {
         if let student { selectedStudent = student }
+        lastSeenRelease = WhatsNewView.release   // first, so What's New never follows onboarding
         hasCompletedOnboarding = true
     }
 
@@ -73,9 +91,6 @@ struct ContentView: View {
             .presentationSizing(.page)
             .sheet(isPresented: $showingAddSheet) {
                 AddStudentSheetCD(isPresented: $showingAddSheet, selectedStudent: $selectedStudent)
-            }
-            .fullScreenCover(isPresented: .constant(!hasCompletedOnboarding)) {
-                OnboardingView(onFinish: finishOnboarding)
             }
             .onAppear {
                 // On launch, try to restore the last selected student.
@@ -116,9 +131,6 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingAddSheet) {
                 AddStudentSheetCD(isPresented: $showingAddSheet, selectedStudent: $selectedStudent)
-            }
-            .fullScreenCover(isPresented: .constant(!hasCompletedOnboarding)) {
-                OnboardingView(onFinish: finishOnboarding)
             }
             .onAppear {
                 // On launch, try to restore the last selected student.

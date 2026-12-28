@@ -39,6 +39,7 @@ struct SettingsView: View {
     #if DEBUG
     @State private var didResetNeighbors = false
     @State private var showsOnboarding = false
+    @State private var showsWhatsNew = false
     #endif
     @State private var showingExportSheet = false
     @State private var exportURL: URL?
@@ -128,8 +129,12 @@ struct SettingsView: View {
                     .fullScreenCover(isPresented: $showsOnboarding) {
                         OnboardingView(isPreview: true) { _ in showsOnboarding = false }
                     }
+                Toggle("Show What's New", isOn: $showsWhatsNew)
+                    .fullScreenCover(isPresented: $showsWhatsNew) {
+                        WhatsNewView(isPreview: true) { showsWhatsNew = false }
+                    }
             } footer: {
-                Text("Shows every onboarding screen again without saving anything. The last screen brings you back here. Debug builds only.")
+                Text("Shows these screens again without saving anything. The last screen brings you back here. Debug builds only.")
             }
             #endif
         }

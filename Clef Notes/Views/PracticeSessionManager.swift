@@ -101,7 +101,14 @@ final class PracticeSessionManager: ObservableObject {
     func sessionScreenDidDisappear(_ session: PracticeSessionCD) {
         if visibleSessionScreen == session {
             visibleSessionScreen = nil
+            ReviewRequester.practiceMayHaveEnded(session)
         }
+    }
+
+    /// True when nobody is in the middle of practicing.
+    var isIdle: Bool {
+        visibleSessionScreen == nil && presentedTool == nil && !metronome.isRunning
+            && !recorder.isRecording && SessionTimerManager.shared.activeSession == nil
     }
 
     /// True when closing the bar would affect something still running (timer or recording),
@@ -123,6 +130,7 @@ final class PracticeSessionManager: ObservableObject {
         }
         stopMetronome()
         presentedTool = nil
+        if let session = currentSession { ReviewRequester.practiceMayHaveEnded(session) }
         currentSession = nil
     }
 

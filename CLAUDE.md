@@ -4,7 +4,7 @@
 Music practice tracker for iOS. Teachers log students, practice sessions, songs, plays, notes, and recordings. Includes a metronome, pitch tuner, pitch ear-training game, stats/streaks, awards, and CloudKit sharing.
 
 - **Bundle ID:** `com.clefnotesapp.Clef-Notes`
-- **Current version:** 1.3.1 (build 5)
+- **Current version:** 1.5 (build 5)
 - **Deployment target:** iOS 17.0 (project setting); some views use `#available(iOS 18, *)` / `#available(iOS 26, *)` guards
 - **Previous App Store version:** 1.1 — this codebase is a large update not yet released
 
@@ -88,6 +88,15 @@ The SIL performance inliner (`isCallerAndCalleeLayoutConstraintsCompatible`) cra
 - Yes/no choices are the two bottom buttons, which are always on screen. A control in the scrolling part can be missed on an iPhone SE.
 - `isPreview` shows every screen and saves nothing. Debug builds open it from Settings → Show Onboarding.
 - Goal defaults and limits come from `PracticeGoal.Period`, shared with `PracticeHabitsView`.
+
+### What's New
+`WhatsNewView` is shown once to people updating, and never right after onboarding. `ContentView.launchScreen` decides which of the two shows. For a release worth announcing, change its text and `WhatsNewView.release` together; leave both alone for small fixes. Debug builds open it from Settings → Show What's New.
+
+### Review requests
+`ReviewRequester` (Resources/) shows Apple's rating prompt. It must stay rare, so don't add more places that ask.
+- It's considered only when someone leaves a session's screen or closes the practice bar, with nothing running and no sheet open. The session must be from today and at least 5 minutes long, and the student's goal, if there is one, must be met.
+- `Policy` is pure: 14 days since this device first opened a version with this feature, 5 practice days since then, and 180 days between requests. The last request is in `NSUbiquitousKeyValueStore`, so a second device doesn't ask again.
+- Apple decides whether the prompt really appears (never in TestFlight, always in Debug), and the app can't tell.
 
 ### The Neighbors
 Each student has an illustrated apartment building, Clef Court (`Views/Neighbors/`), whose residents hear them practice and leave notes. It's free, and opens from a card on the Sessions screen (`NeighborsCard`) or the side menu. `NeighborsManager.showsCardKey` hides both on that device; it's asked in onboarding (yes is the main button) and can be changed in Settings.

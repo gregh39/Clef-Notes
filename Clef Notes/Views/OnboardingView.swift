@@ -288,7 +288,7 @@ private struct WelcomePage: View {
     }
 }
 
-private struct FeatureLine: View {
+struct FeatureLine: View {
     let icon: String
     let title: String
     let detail: String
@@ -312,8 +312,10 @@ private struct FeatureLine: View {
 }
 
 /// Clef Court with everyone home and dancing.
-private struct NeighborsPreview: View {
+struct NeighborsPreview: View {
     let instrument: Instrument?
+    /// How much of the page the picture fills.
+    var pageFraction = 0.5
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date.now
 
@@ -327,7 +329,7 @@ private struct NeighborsPreview: View {
             }
         }
         // Leaves room for the text on small screens.
-        .containerRelativeFrame(.vertical) { height, _ in min(340, max(200, height * 0.5)) }
+        .containerRelativeFrame(.vertical) { height, _ in min(340, max(200, height * pageFraction)) }
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .accessibilityHidden(true)
     }
@@ -337,7 +339,7 @@ private struct NeighborsPreview: View {
 
 /// One screen: a heading and content that scroll if they don't fit, above buttons that
 /// always stay in reach.
-private struct OnboardingPage<Content: View>: View {
+struct OnboardingPage<Content: View>: View {
     var icon: String?
     let title: String
     let message: String
@@ -414,7 +416,7 @@ private struct OnboardingCard<Content: View>: View {
     }
 }
 
-private struct OnboardingFootnote: View {
+struct OnboardingFootnote: View {
     let text: String
 
     init(_ text: String) { self.text = text }
