@@ -40,6 +40,7 @@ struct Clef_NotesApp: App {
 
         // Goals, reminders, and widget data follow practice changes from here on.
         PracticeHabitsManager.shared.start()
+        ReviewRequester.start()
     }
 
     private func migrateAudioDurationsIfNeeded(context: NSManagedObjectContext) {

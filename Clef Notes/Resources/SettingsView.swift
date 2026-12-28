@@ -35,6 +35,12 @@ struct SettingsView: View {
         animation: .default)
     private var students: FetchedResults<StudentCD>
 
+    @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
+    #if DEBUG
+    @State private var didResetNeighbors = false
+    @State private var showsOnboarding = false
+    @State private var showsWhatsNew = false
+    #endif
     @State private var showingExportSheet = false
     @State private var exportURL: URL?
     @State private var isExporting = false
@@ -59,6 +65,14 @@ struct SettingsView: View {
                 }
             }
             
+            Section {
+                Toggle("Show The Neighbors", isOn: $showsNeighbors)
+            } header: {
+                Text("The Neighbors")
+            } footer: {
+                Text("The residents of Clef Court hear your students practice and write notes about it. Turn this off to hide them on this \(UIDevice.current.model).")
+            }
+
             Section(header: Text("Data Management")) {
                 Button {
                     isExporting = true
@@ -98,6 +112,29 @@ struct SettingsView: View {
                 Text("Debug")
             } footer: {
                 Text("Forces free-tier behavior (one student, tools only inside a session) even with an active subscription. Debug builds only.")
+            }
+
+            Section {
+                Button(didResetNeighbors ? "Neighbors Reset" : "Reset the Neighbors") {
+                    NeighborsManager.shared.startOver()
+                    didResetNeighbors = true
+                }
+                .disabled(didResetNeighbors)
+            } footer: {
+                Text("Clears every note you've opened, for all students, and introduces the neighbors again. Practice history isn't touched. Debug builds only.")
+            }
+
+            Section {
+                Toggle("Show Onboarding", isOn: $showsOnboarding)
+                    .fullScreenCover(isPresented: $showsOnboarding) {
+                        OnboardingView(isPreview: true) { _ in showsOnboarding = false }
+                    }
+                Toggle("Show What's New", isOn: $showsWhatsNew)
+                    .fullScreenCover(isPresented: $showsWhatsNew) {
+                        WhatsNewView(isPreview: true) { showsWhatsNew = false }
+                    }
+            } footer: {
+                Text("Shows these screens again without saving anything. The last screen brings you back here. Debug builds only.")
             }
             #endif
         }

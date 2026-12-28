@@ -18,6 +18,9 @@ struct AddNoteSheetCD: View {
     // 2. Add the @FocusState property wrapper
     @FocusState private var focusedField: FocusField?
 
+    /// The widest the window has been since this sheet opened.
+    @State private var windowWidth: CGFloat = 0
+
     // Local state for editing
     @State private var noteTitle: String = ""
     @State private var noteText: String = ""
@@ -124,8 +127,11 @@ struct AddNoteSheetCD: View {
                 }
                 .addKeyboardNavigation(for: FocusField.allCases, focus: $focusedField)
 
-                SaveButtonView(title: "Save Note", action: saveNote)
+                if !savesFromToolbar {
+                    SaveButtonView(title: "Save Note", action: saveNote)
+                }
             }
+            .background(WindowWidthReader { windowWidth = max(windowWidth, $0) })
             .navigationTitle("Edit Note")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -134,6 +140,11 @@ struct AddNoteSheetCD: View {
                             viewContext.delete(note)
                         }
                         dismiss()
+                    }
+                }
+                if savesFromToolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save", action: saveNote)
                     }
                 }
             }
@@ -149,6 +160,12 @@ struct AddNoteSheetCD: View {
             }
         }
     }
+
+    /// In wide windows the drawing tools open as a full palette along the bottom, right over
+    /// where the Save button would be. It goes by the window, not this sheet, which is only half
+    /// as wide on a half-open iPhone Duo. The palette stays open when the iPhone is folded shut,
+    /// so once Save has moved it stays put.
+    private var savesFromToolbar: Bool { showSketchArea && windowWidth > 500 }
 
     private func saveNote() {
         note.title = noteTitle
@@ -185,6 +202,43 @@ private struct FullScreenDrawingView: View {
                         }
                     }
                 }
+        }
+    }
+}
+
+/// Reports the width of the window it's in. A sheet can't tell from its own size or size class.
+private struct WindowWidthReader: UIViewRepresentable {
+    let onChange: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: ReaderView, context: Context) {
+        uiView.onChange = onChange
+    }
+
+    final class ReaderView: UIView {
+        var onChange: ((CGFloat) -> Void)?
+        private var reported: CGFloat?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
+        private func report() {
+            guard let width = window?.bounds.width, width != reported else { return }
+            reported = width
+            // Not during a view update.
+            DispatchQueue.main.async { [weak self] in self?.onChange?(width) }
         }
     }
 }

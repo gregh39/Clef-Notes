@@ -18,6 +18,10 @@ nonisolated enum PracticeAppGroup {
 nonisolated struct PracticeGoal: Codable, Hashable, Sendable {
     nonisolated enum Period: String, Codable, Sendable {
         case daily, weekly
+
+        /// What a new goal starts at.
+        var defaultMinutes: Int { self == .daily ? 20 : 120 }
+        var minutesRange: ClosedRange<Int> { self == .daily ? 5...240 : 15...1200 }
     }
 
     var period: Period

@@ -13,6 +13,8 @@ struct NoteCell: View {
 
     var onTap: () -> Void
 
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
 
         Button(action: onTap) {
@@ -25,7 +27,7 @@ struct NoteCell: View {
 
                        let drawing = try? PKDrawing(data: drawingData) {
 
-                        Image(uiImage: drawing.image(from: drawing.bounds, scale: UIScreen.main.scale))
+                        Image(uiImage: drawing.image(from: drawing.bounds, scale: displayScale))
 
                             .resizable()
 

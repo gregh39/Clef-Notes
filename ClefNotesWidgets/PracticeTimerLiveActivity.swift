@@ -67,8 +67,14 @@ struct PracticeTimerLiveActivity: Widget {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "music.note")
                     .foregroundStyle(tint)
             } compactTrailing: {
-                CompactElapsedText(state: context.state)
-                    .foregroundStyle(tint)
+                Group {
+                    if #available(iOS 27.0, *) {
+                        NarrowableElapsedText(state: context.state)
+                    } else {
+                        CompactElapsedText(state: context.state)
+                    }
+                }
+                .foregroundStyle(tint)
             } minimal: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "music.note")
                     .foregroundStyle(tint)
@@ -122,6 +128,26 @@ private struct CompactElapsedText: View {
                     .minimumScaleFactor(0.7)
             }
             .monospacedDigit()
+    }
+}
+
+/// `CompactElapsedText`, in smaller type where the island is only as wide as the camera (it runs
+/// down the side of the iPhone Duo), so the time isn't cut off.
+@available(iOS 27.0, *)
+private struct NarrowableElapsedText: View {
+    let state: PracticeTimerAttributes.ContentState
+    @Environment(\.isDynamicIslandLimitedInWidth) private var isNarrow
+
+    var body: some View {
+        if isNarrow {
+            ElapsedText(state: state)
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        } else {
+            CompactElapsedText(state: state)
+        }
     }
 }
 

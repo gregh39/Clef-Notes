@@ -19,6 +19,7 @@ class AudioPlayerManager: NSObject, ObservableObject {
     private var progressTimer: Timer?
 
     private var audioManager: AudioManager
+    private var holdsSession = false
 
     init(audioManager: AudioManager) {
         self.audioManager = audioManager
@@ -31,6 +32,7 @@ class AudioPlayerManager: NSObject, ObservableObject {
             print("AudioPlayerManager: Failed to acquire audio session.")
             return
         }
+        holdsSession = true
 
         do {
             audioPlayer?.stop()
@@ -50,7 +52,7 @@ class AudioPlayerManager: NSObject, ObservableObject {
             startProgressTimer()
         } catch {
             print("Playback failed: \(error.localizedDescription)")
-            audioManager.releaseSession(for: .player)
+            releaseSession()
         }
     }
 
@@ -77,7 +79,7 @@ class AudioPlayerManager: NSObject, ObservableObject {
         currentTime = 0
         currentlyPlayingID = nil
         isPlaying = false
-        audioManager.releaseSession(for: .player)
+        releaseSession()
     }
 
     func pause() {
@@ -158,8 +160,18 @@ class AudioPlayerManager: NSObject, ObservableObject {
         return loopA != nil && loopB != nil
     }
 
+    private func releaseSession() {
+        holdsSession = false
+        audioManager.releaseSession(for: .player)
+    }
+
     deinit {
         progressTimer?.invalidate()
+        // Leaving the screen mid-playback: hand the session back.
+        guard holdsSession else { return }
+        Task { @MainActor [audioManager] in
+            audioManager.releaseSession(for: .player)
+        }
     }
 }
 
@@ -175,7 +187,7 @@ extension AudioPlayerManager: AVAudioPlayerDelegate {
             currentTime = 0
             currentlyPlayingID = nil
             isPlaying = false
-            audioManager.releaseSession(for: .player)
+            releaseSession()
         }
     }
 }

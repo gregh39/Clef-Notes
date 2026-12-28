@@ -31,7 +31,7 @@ struct PracticeHabitsView: View {
 
             if let goal = habits.goal(for: student) {
                 let isDaily = goal.period == .daily
-                Stepper(value: goalMinutes, in: isDaily ? 5...240 : 15...1200, step: 5) {
+                Stepper(value: goalMinutes, in: goal.period.minutesRange, step: 5) {
                     Text("\(goal.minutes) minutes \(isDaily ? "a day" : "a week")")
                         .monospacedDigit()
                 }
@@ -53,7 +53,7 @@ struct PracticeHabitsView: View {
             habits.goal(for: student)?.period
         } set: { period in
             guard period != habits.goal(for: student)?.period else { return }
-            habits.setGoal(period.map { PracticeGoal(period: $0, minutes: $0 == .daily ? 20 : 120) }, for: student)
+            habits.setGoal(period.map { PracticeGoal(period: $0, minutes: $0.defaultMinutes) }, for: student)
         }
     }
 

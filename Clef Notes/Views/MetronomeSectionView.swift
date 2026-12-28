@@ -54,86 +54,51 @@ struct MetronomeSectionView: View {
     @State private var pulseRadius: CGFloat = 0
     @State private var armRotation: Double = -45
 
+    @State private var height: CGFloat?
+    /// Half-height sheets on short screens (iPhone Duo, iPhone SE) can't stack everything, so the
+    /// visualizer goes beside the controls instead of being squeezed out.
+    private var isShort: Bool { (height ?? .infinity) < 320 }
+
     private let tempoRange: ClosedRange<Double> = 40...240
     private var selectedTimeSignature: TimeSignature {
         TimeSignature.all.first { $0.id == timeSignatureID } ?? .init(beats: 4, noteValue: 4)
     }
 
     var body: some View {
-        VStack {
-            Spacer()
-            VStack() {
-                Picker("Visualizer", selection: $visualizerType) {
-                    ForEach(MetronomeVisualizerType.allCases) { type in
-                        Text(type.rawValue).tag(type)
+        Group {
+            if isShort {
+                VStack(spacing: 4) {
+                    visualizerPicker
+                    HStack {
+                        visualizer
+                        VStack(spacing: 0) {
+                            timeSignatureButton
+                            tempoControls
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
-            }
-            .padding(.horizontal)
-
-            Spacer()
-            
-            ZStack {
-                switch visualizerType {
-                case .pulse:
-                    PulseVisualizer(pulseRadius: $pulseRadius, beatCount: $beatCount, accentColor: settingsManager.activeAccentColor, highlightDownbeat: highlightDownbeat)
-                case .arm:
-                    MetronomeArmView(rotation: $armRotation, beatCount: $beatCount, highlightDownbeat: highlightDownbeat)
-                }
-            }
-           // .frame(height: 300)
-            
-            //Spacer()
-            
-            VStack {
-                Button {
-                    showingTimeSignatureSheet = true
-                } label: {
-                    VStack {
-                        Text("Time Signature")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Text(selectedTimeSignature.description)
-                            .font(.system(size: 28, weight: .bold, design: .rounded))
-                            .foregroundColor(settingsManager.activeAccentColor) // <<< USE THEME COLOR
-                    }
-                }
-                .padding(.bottom)
-
-                HStack {
-                    Button(action: { if engine.bpm > tempoRange.lowerBound { engine.bpm -= 1 } }) {
-                        Image(systemName: "minus.circle.fill")
-                    }
-                    .font(.system(size: 40))
-                    .foregroundColor(engine.bpm > tempoRange.lowerBound ? settingsManager.activeAccentColor : .gray) // <<< USE THEME COLOR
-                    .disabled(engine.bpm <= tempoRange.lowerBound)
-                    
-                    Text("\(Int(engine.bpm)) BPM")
-                        .font(.system(size: 24, weight: .semibold, design: .monospaced))
-                        .foregroundColor(.primary)
-                        .frame(width: 130)
-
-                    Button(action: { if engine.bpm < tempoRange.upperBound { engine.bpm += 1 } }) {
-                        Image(systemName: "plus.circle.fill")
-                    }
-                    .font(.system(size: 40))
-                    .foregroundColor(engine.bpm < tempoRange.upperBound ? settingsManager.activeAccentColor : .gray) // <<< USE THEME COLOR
-                    .disabled(engine.bpm >= tempoRange.upperBound)
-                }
-
-                // Tempo changes apply from the next unscheduled beat; no restart needed.
-                Slider(value: $engine.bpm, in: tempoRange, step: 1)
-                    .tint(settingsManager.activeAccentColor) // <<< USE THEME COLOR
                     .padding(.horizontal)
+                    tempoSlider
+                    startButton.padding(.vertical, -8)
+                }
+                .padding(.vertical, 4)
+            } else {
+                VStack {
+                    Spacer()
+                    visualizerPicker
+                    Spacer()
+                    visualizer
+                    VStack {
+                        timeSignatureButton
+                            .padding(.bottom)
+                        tempoControls
+                        tempoSlider
+                    }
+                    startButton
+                }
             }
-            
-            //Spacer()
-            
-            SaveButtonView(title: isPlaying ? "Stop" : "Start", action: {
-                toggleMetronome()
-            })
         }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .navigationTitle("Metronome")
         .onAppear(perform: syncEngineSettings)
         .onChange(of: timeSignatureID) { syncEngineSettings() }
@@ -146,6 +111,77 @@ struct MetronomeSectionView: View {
             TimeSignatureSelectionSheet(selectedID: $timeSignatureID, highlightDownbeat: $highlightDownbeat)
                 .presentationDetents([.medium])
         }
+    }
+
+    private var visualizerPicker: some View {
+        Picker("Visualizer", selection: $visualizerType) {
+            ForEach(MetronomeVisualizerType.allCases) { type in
+                Text(type.rawValue).tag(type)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+    }
+
+    @ViewBuilder
+    private var visualizer: some View {
+        switch visualizerType {
+        case .pulse:
+            PulseVisualizer(pulseRadius: $pulseRadius, beatCount: $beatCount, accentColor: settingsManager.activeAccentColor, highlightDownbeat: highlightDownbeat)
+        case .arm:
+            MetronomeArmView(rotation: $armRotation, beatCount: $beatCount, highlightDownbeat: highlightDownbeat)
+        }
+    }
+
+    private var timeSignatureButton: some View {
+        Button {
+            showingTimeSignatureSheet = true
+        } label: {
+            VStack {
+                Text("Time Signature")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Text(selectedTimeSignature.description)
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundColor(settingsManager.activeAccentColor) // <<< USE THEME COLOR
+            }
+        }
+    }
+
+    private var tempoControls: some View {
+        HStack {
+            Button(action: { if engine.bpm > tempoRange.lowerBound { engine.bpm -= 1 } }) {
+                Image(systemName: "minus.circle.fill")
+            }
+            .font(.system(size: 40))
+            .foregroundColor(engine.bpm > tempoRange.lowerBound ? settingsManager.activeAccentColor : .gray) // <<< USE THEME COLOR
+            .disabled(engine.bpm <= tempoRange.lowerBound)
+            
+            Text("\(Int(engine.bpm)) BPM")
+                .font(.system(size: 24, weight: .semibold, design: .monospaced))
+                .foregroundColor(.primary)
+                .frame(width: 130)
+
+            Button(action: { if engine.bpm < tempoRange.upperBound { engine.bpm += 1 } }) {
+                Image(systemName: "plus.circle.fill")
+            }
+            .font(.system(size: 40))
+            .foregroundColor(engine.bpm < tempoRange.upperBound ? settingsManager.activeAccentColor : .gray) // <<< USE THEME COLOR
+            .disabled(engine.bpm >= tempoRange.upperBound)
+        }
+    }
+
+    private var tempoSlider: some View {
+        // Tempo changes apply from the next unscheduled beat; no restart needed.
+        Slider(value: $engine.bpm, in: tempoRange, step: 1)
+            .tint(settingsManager.activeAccentColor) // <<< USE THEME COLOR
+            .padding(.horizontal)
+    }
+
+    private var startButton: some View {
+        SaveButtonView(title: isPlaying ? "Stop" : "Start", action: {
+            toggleMetronome()
+        })
     }
 
     private func toggleMetronome() {
@@ -318,11 +354,24 @@ private struct MetronomeArmView: View {
     @Binding var beatCount: Int
     let highlightDownbeat: Bool
 
+    /// The arm is drawn at this size and scaled down where there's less room.
+    private let size: CGFloat = 250
+
     var body: some View {
+        GeometryReader { geometry in
+            arm
+                .scaleEffect(min(1, geometry.size.width / size, geometry.size.height / size))
+                .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+        }
+        .frame(maxHeight: size)
+        .layoutPriority(1)
+    }
+
+    private var arm: some View {
         ZStack {
             Circle()
                 .stroke(Color.secondary.opacity(0.5), lineWidth: 5)
-                .frame(width: 250, height: 250)
+                .frame(width: size, height: size)
             
             Capsule()
                 .fill(Color.primary)

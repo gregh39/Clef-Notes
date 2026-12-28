@@ -55,6 +55,7 @@ struct SideMenuView: View {
     @State private var showingEditStudentSheet = false
     @State private var isSharePresented = false
     @State private var studentToDelete: StudentCD?
+    @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
     @State private var sharingStudent: StudentCD? = nil
     @State private var showingPrivacyPolicy = false
     @State private var showingMailComposer = false
@@ -130,16 +131,25 @@ struct SideMenuView: View {
                                 
                             } label: {
                                 Label("Edit Student", systemImage: "pencil")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             NavigationLink(destination: PracticeHabitsView(student: student)) {
                                 Label("Goal & Reminders", systemImage: "target")
+                            }
+                            if showsNeighbors {
+                                NavigationLink(destination: NeighborsView(student: student)) {
+                                    Label("The Neighbors", systemImage: "building.2")
+                                }
                             }
                             Button {
                                 sharingStudent = student
                                 isSharePresented = true
                             } label: {
                                 Label("Share Student", systemImage: "square.and.arrow.up")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         } header: {
@@ -149,7 +159,7 @@ struct SideMenuView: View {
                         }
                     }
                     
-                    ToolsSectionView(showingPaywall: $showingPaywall)
+                    ToolsSectionView(student: student, showingPaywall: $showingPaywall)
                         .environmentObject(subscriptionManager)
                     
                     AppSettingsView(student: student)
@@ -157,6 +167,8 @@ struct SideMenuView: View {
                     Section("Support") {
                         Button(action: { showingPrivacyPolicy = true }) {
                             Label("Privacy Policy", systemImage: "doc.text")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .sheet(isPresented: $showingPrivacyPolicy) {
                             SafariView(url: URL(string: "https://clefnotes.app/privacy.html")!)
@@ -174,6 +186,8 @@ struct SideMenuView: View {
                             }
                         }) {
                             Label("Send Feedback", systemImage: "envelope.fill")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
 
@@ -315,6 +329,7 @@ private struct AppSettingsView: View {
 }
 
 private struct ToolsSectionView: View {
+    let student: StudentCD?
     @EnvironmentObject var subscriptionManager: SubscriptionManager
 
     /// Presented by SideMenuView: a sheet attached inside the List gets torn down when the
@@ -334,8 +349,8 @@ private struct ToolsSectionView: View {
         }
 
         Section{
-            NavigationLink(destination: PitchGameView()) {
-                Label("Pitch Game", systemImage: "gamecontroller")
+            NavigationLink(destination: GamesView(student: student)) {
+                Label("Games", systemImage: "gamecontroller")
             }
 
             // The metronome and tuner are always free inside a practice session (practice
