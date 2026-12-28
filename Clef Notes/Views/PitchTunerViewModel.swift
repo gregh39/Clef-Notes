@@ -73,6 +73,7 @@ class PitchTunerViewModel: ObservableObject {
             guard let self = self else { return }
             if !granted {
                 TelemetryDeck.signal("mic_permission_denied")
+                DispatchQueue.main.async { self.audioManager.releaseSession(for: .tuner) }
                 return
             }
 
@@ -89,6 +90,7 @@ class PitchTunerViewModel: ObservableObject {
                     TelemetryDeck.signal("tuner_started")
                 } catch {
                     print("PitchTunerViewModel: Error starting AudioKit engine: \(error)")
+                    self.audioManager.releaseSession(for: .tuner)
                 }
             }
         }

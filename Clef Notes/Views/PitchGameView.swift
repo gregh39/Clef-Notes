@@ -5,7 +5,7 @@ struct PitchGameView: View {
     @EnvironmentObject var audioManager: AudioManager
 
     init() {
-        _viewModel = State(initialValue: PitchGameViewModel(audioManager: AudioManager()))
+        _viewModel = State(initialValue: PitchGameViewModel(audioManager: AudioManager.shared))
     }
 
     let columns = [GridItem(.flexible()), GridItem(.flexible())]

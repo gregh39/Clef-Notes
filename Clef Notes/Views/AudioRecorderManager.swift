@@ -22,12 +22,39 @@ class AudioRecorderManager: ObservableObject {
     private var recordingStartTime: Date?
     private var pausedDuration: TimeInterval = 0
     private var pauseStartTime: Date?
+    private var interruptionObserver: NSObjectProtocol?
+    /// Paused by the system (e.g. a phone call) rather than by the user.
+    private var isInterrupted = false
+
+    // `AVAudioRecorder` still reports `isRecording` and advances `currentTime` after its audio
+    // has been cut off, so the growing file is the only proof that sound is being saved.
+    private var savedFileSize = 0
+    private var lastFileGrowth: (date: Date, elapsedTime: TimeInterval) = (.distantPast, 0)
+    private var isStalled = false
+    /// The file normally grows every 1.5 seconds or so.
+    private let stallTimeout: TimeInterval = 5
 
     init(audioManager: AudioManager) {
         self.audioManager = audioManager
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            let options = AVAudioSession.InterruptionOptions(
+                rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            MainActor.assumeIsolated {
+                self?.handleInterruption(type, shouldResume: options.contains(.shouldResume))
+            }
+        }
     }
     
     deinit {
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+        }
         recordingTimer?.invalidate()
         recordingTimer = nil
         elapsedTimer?.invalidate()
@@ -57,6 +84,9 @@ class AudioRecorderManager: ObservableObject {
         pausedDuration = 0
         elapsedTimeString = "00:00"
         isPaused = false
+        isInterrupted = false
+        isStalled = false
+        pauseStartTime = nil
 
         guard let audioManager = audioManager else {
             AppLogger.shared.logError(ClefNotesError.audioSessionError("AudioManager is nil"))
@@ -80,9 +110,17 @@ class AudioRecorderManager: ObservableObject {
         do {
             audioRecorder = try AVAudioRecorder(url: tempURL, settings: settings)
             audioRecorder?.isMeteringEnabled = true
-            audioRecorder?.record()
+            guard audioRecorder?.record() == true else {
+                AppLogger.shared.logError(ClefNotesError.audioSessionError("Recorder did not start"))
+                cleanup()
+                audioManager.releaseSession(for: .recorder)
+                return
+            }
 
-            recordingStartTime = Date()
+            let now = Date()
+            recordingStartTime = now
+            savedFileSize = 0
+            lastFileGrowth = (now, 0)
             isRecording = true
             startMeteringTimer()
             startElapsedTimer()
@@ -120,9 +158,46 @@ class AudioRecorderManager: ObservableObject {
     }
 
     private func updateElapsedTime() {
-        guard let startTime = recordingStartTime, !isPaused else { return }
-        elapsedTime = Date().timeIntervalSince(startTime) - pausedDuration
+        // A stalled recording also shows as paused, but keeps being checked.
+        guard let startTime = recordingStartTime, !isPaused || isStalled else { return }
+        let elapsed = Date().timeIntervalSince(startTime) - pausedDuration
+        checkFileIsGrowing(elapsed: elapsed)
+        elapsedTime = isStalled ? lastFileGrowth.elapsedTime : elapsed
         elapsedTimeString = formatElapsedTime(elapsedTime)
+    }
+
+    /// Shows the recording as paused if no audio is reaching the file, so the counter never
+    /// runs past what was saved. It carries on by itself if the file starts growing again.
+    private func checkFileIsGrowing(elapsed: TimeInterval) {
+        guard let path = audioRecorder?.url.path else { return }
+        let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
+        if size > savedFileSize {
+            savedFileSize = size
+            lastFileGrowth = (Date(), elapsed)
+        }
+        let stalled = Date().timeIntervalSince(lastFileGrowth.date) > stallTimeout
+        if stalled != isStalled {
+            isStalled = stalled
+            isPaused = stalled
+        }
+    }
+
+    private func handleInterruption(_ type: AVAudioSession.InterruptionType, shouldResume: Bool) {
+        switch type {
+        case .began:
+            guard isRecording, !isPaused else { return }
+            isInterrupted = true
+            pauseRecording()
+        case .ended:
+            guard isInterrupted else { return }
+            isInterrupted = false
+            guard shouldResume, isRecording, isPaused,
+                  audioManager?.requestSession(for: .recorder, category: .playAndRecord, options: .defaultToSpeaker) == true
+            else { return }
+            resumeRecording()
+        @unknown default:
+            break
+        }
     }
 
     private func formatElapsedTime(_ time: TimeInterval) -> String {
@@ -142,9 +217,9 @@ class AudioRecorderManager: ObservableObject {
     }
 
     func resumeRecording() {
-        guard isRecording, isPaused else { return }
-        audioRecorder?.record()
+        guard isRecording, isPaused, !isStalled, audioRecorder?.record() == true else { return }
         isPaused = false
+        lastFileGrowth.date = Date()
         if let pauseStart = pauseStartTime {
             pausedDuration += Date().timeIntervalSince(pauseStart)
         }
