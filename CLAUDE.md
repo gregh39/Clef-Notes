@@ -140,6 +140,13 @@ Model **v4** adds `PracticeSessionCD.durationSeconds`. Always write durations wi
 ### CloudKit zones and collections
 Every record linked to a shared student must live in that student's share zone. A record whose related records span two zones makes `NSCloudKitMirroringDelegate` fail with "Object graph corruption … assigned to multiple zones" and **all** private-store sync stops. Model **v5** adds `CollectionCD.student`: always create collections with `CollectionCD.create(named:for:in:)`, which sets the student and assigns the student's store before the first save, and only offer a student's own collections in pickers. Never save a collection or any other student-owned object before it's linked to its student. `CollectionCD.assignOwnersToLegacyCollections(in:)` runs every launch to backfill older collections. Side menu → Manage Collections (`CollectionsListView(student:)`) deletes collections; songs are kept. **Before release:** deploy the CloudKit schema to Production so `CollectionCD.student` syncs.
 
+## Release checklist
+1. Deploy the CloudKit schema to Production (CloudKit Console). 1.5 needs models v4 to v6: `durationSeconds`, `CollectionCD.student` and the two practice goal fields.
+2. Check that `Clef_Notes.entitlements` says Production for both iCloud and `aps-environment`, and that the app and widget versions match.
+3. Update from the App Store version through TestFlight with real data. Everything must survive the model migrations, and What's New should appear, not onboarding.
+4. Test sharing a student between two Apple Accounts.
+5. On real devices, including an iPad: the games with sound, recording with the metronome on, and buying and restoring Pro.
+
 ## Patterns to follow
 - Add/Edit sheets use local `@State` copies of fields, write back to Core Data only in the save action.
 - `SaveButtonView` takes an optional `isDisabled:` parameter — always pass it when there's a required field (e.g., non-empty title).
