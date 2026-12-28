@@ -28,7 +28,11 @@ private struct TunerTabContentView: View {
     @StateObject private var pitchTunerViewModel: PitchTunerViewModel
 
     @State private var tunerMode: TunerMode = .listening
-    
+    @State private var height: CGFloat?
+    /// Half-height sheets on short screens (iPhone Duo, iPhone SE) need tighter spacing, or the
+    /// tuner grows up underneath the Done button.
+    private var isShort: Bool { (height ?? .infinity) < 320 }
+
     init(audioManager: AudioManager) {
         _droneViewModel = StateObject(wrappedValue: TunerViewModel(audioManager: audioManager))
         _pitchTunerViewModel = StateObject(wrappedValue: PitchTunerViewModel(audioManager: audioManager))
@@ -36,8 +40,8 @@ private struct TunerTabContentView: View {
 
     var body: some View {
 
-        VStack {
-            Spacer()
+        VStack(spacing: isShort ? 4 : nil) {
+            if !isShort { Spacer() }
 
             Picker("Tuner Mode", selection: $tunerMode) {
                 ForEach(TunerMode.allCases) { mode in
@@ -45,14 +49,16 @@ private struct TunerTabContentView: View {
                 }
             }
             .pickerStyle(.segmented)
-            .padding()
+            .padding(isShort ? .horizontal : .all)
 
             if tunerMode == .listening {
-                PitchListeningView(tuner: pitchTunerViewModel)
+                PitchListeningView(tuner: pitchTunerViewModel, isShort: isShort)
             } else {
                 DroneView(viewModel: droneViewModel)
             }
         }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .navigationTitle("Tuner")
         .onDisappear {
             // Stop both engines when the view disappears
@@ -78,6 +84,7 @@ private struct TunerTabContentView: View {
 // MARK: - Pitch Listening UI
 private struct PitchListeningView: View {
     @ObservedObject var tuner: PitchTunerViewModel
+    var isShort = false
     @State private var showingError = false
     @State private var errorMessage = ""
 
@@ -109,11 +116,12 @@ private struct PitchListeningView: View {
                     .font(.title2)
                     .foregroundColor(.secondary)
             }
-            .padding(.vertical)
+            .padding(.vertical, isShort ? 0 : nil)
             .frame(maxHeight: .infinity)
 
             // Visual feedback meter
             TunerMeter(distance: $tuner.distance)
+                .padding(.vertical, isShort ? -10 : 0)
                 .opacity(tuner.isListening ? 1.0 : 0.3)
                            
             SaveButtonView(title: tuner.isListening ? "Stop Listening" : "Start Listening", action: {
@@ -125,6 +133,7 @@ private struct PitchListeningView: View {
                     tuner.start()
                 }
             })
+            .padding(.vertical, isShort ? -8 : 0)
         }
         .alert("Tuner Error", isPresented: $showingError) {
             Button("OK") { showingError = false }

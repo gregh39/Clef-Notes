@@ -16,13 +16,18 @@ struct PracticeBarView: View {
     @EnvironmentObject private var manager: PracticeSessionManager
     @EnvironmentObject private var sessionTimerManager: SessionTimerManager
 
+    @State private var width: CGFloat?
+    /// Too little room for a title beside the five buttons (the iPhone Duo's outer screen), so
+    /// the title area shows only the running time.
+    private var isNarrow: Bool { !compact && (width ?? .infinity) < 320 }
+
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: isNarrow ? 0 : 2) {
             titleArea
 
             if !compact {
                 timerButton
-                MetronomeBarButton(engine: manager.metronome, action: openMetronome)
+                MetronomeBarButton(engine: manager.metronome, isNarrow: isNarrow, action: openMetronome)
                 Button(action: openTuner) {
                     Image(systemName: "tuningfork")
                 }
@@ -37,17 +42,20 @@ struct PracticeBarView: View {
         }
         .font(.title3)
         .buttonStyle(PracticeBarButtonStyle())
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
+        .padding(.leading, isNarrow ? 14 : 16)
+        .padding(.trailing, isNarrow ? 2 : 8)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     @ViewBuilder
     private var titleArea: some View {
         let label = VStack(alignment: .leading, spacing: 2) {
-            Text(session.title ?? "Practice Session")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-            PracticeBarStatusLine(session: session, recorder: manager.recorder)
+            if !isNarrow {
+                Text(session.title ?? "Practice Session")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            PracticeBarStatusLine(session: session, recorder: manager.recorder, isNarrow: isNarrow)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -137,18 +145,25 @@ extension View {
 private struct PracticeBarStatusLine: View {
     @ObservedObject var session: PracticeSessionCD
     @ObservedObject var recorder: AudioRecorderManager
+    /// Leaves out everything but the time. The bar's buttons already show what's going on.
+    var isNarrow = false
     @EnvironmentObject private var sessionTimerManager: SessionTimerManager
 
     var body: some View {
         Group {
-            if recorder.isRecording {
+            if recorder.isRecording, isNarrow {
+                Text(recorder.elapsedTimeString)
+                    .monospacedDigit()
+                    .foregroundStyle(.red)
+                    .accessibilityLabel("Recording \(recorder.elapsedTimeString)")
+            } else if recorder.isRecording {
                 Label(recorder.isPaused ? "Recording paused \(recorder.elapsedTimeString)" : "Recording \(recorder.elapsedTimeString)",
                       systemImage: "record.circle.fill")
                     .foregroundStyle(.red)
             } else if sessionTimerManager.activeSession == session {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let time = SessionTimerManager.format(sessionTimerManager.elapsed(at: context.date))
-                    Text(sessionTimerManager.isPaused ? "\(time) · Paused" : time)
+                    Text(sessionTimerManager.isPaused && !isNarrow ? "\(time) · Paused" : time)
                         .monospacedDigit()
                 }
                 .foregroundStyle(.secondary)
@@ -159,16 +174,20 @@ private struct PracticeBarStatusLine: View {
         }
         .font(.caption)
         .lineLimit(1)
+        .minimumScaleFactor(isNarrow ? 0.75 : 1)
     }
 }
 
 private struct MetronomeBarButton: View {
     @ObservedObject var engine: MetronomeEngine
+    /// Puts the tempo under the icon instead of beside it.
+    var isNarrow = false
     let action: () -> Void
 
     var body: some View {
+        let layout = isNarrow ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 2))
         Button(action: action) {
-            HStack(spacing: 2) {
+            layout {
                 Image(systemName: "metronome")
                 if engine.isRunning {
                     // Shows the metronome is still going after its sheet was closed.

@@ -6,12 +6,16 @@ struct SessionListViewCD: View {
     @ObservedObject var student: StudentCD
     @EnvironmentObject var audioManager: AudioManager
     //@State private var path = NavigationPath()
-    @State private var sessionToEdit: PracticeSessionCD? = nil
 
+    /// The open session, when the list is a column beside it. Otherwise rows push the session.
+    var selection: Binding<PracticeSessionCD?>? = nil
+    @Binding var searchText: String
+    // The student's container presents these.
+    @Binding var sessionToEdit: PracticeSessionCD?
+    @Binding var showingNeighbors: Bool
     var onAddSession: () -> Void
 
     @State private var sessionToDelete: PracticeSessionCD? = nil
-    @State private var searchText = ""
     @ObservedObject private var habits = PracticeHabitsManager.shared
     @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
     
@@ -65,18 +69,24 @@ struct SessionListViewCD: View {
                             Section { PracticeGoalCard(student: student) }
                         }
                         if searchText.isEmpty, showsNeighbors {
-                            Section { NeighborsCard(student: student) }
+                            Section { NeighborsCard(student: student, showingBuilding: $showingNeighbors) }
                         }
                         ForEach(filteredSessions) { session in
                             Section {
                                 if #available(iOS 26.0, *) {
-                                    NavigationLink {
-                                        SessionDetailViewCD(session: session, audioManager: audioManager)
-                                    } label: {
-                                        SessionCardViewCD(session: session)
-                                            .contentShape(Rectangle())   // ensures full row is tappable
+                                    Group {
+                                        if let selection {
+                                            SelectableRow(item: session, selection: selection) {
+                                                SessionCardViewCD(session: session)
+                                            }
+                                        } else {
+                                            NavigationLink(value: session) {
+                                                SessionCardViewCD(session: session)
+                                                    .contentShape(Rectangle())   // ensures full row is tappable
+                                            }
+                                            .buttonStyle(.glass)
+                                        }
                                     }
-                                    .buttonStyle(.glass)
                                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                         Button(role: .destructive) {
                                             sessionToDelete = session
@@ -128,15 +138,12 @@ struct SessionListViewCD: View {
                     } message: { _ in
                         Text("Are you sure you want to delete this session? All associated plays, notes, and recordings will also be permanently deleted.")
                     }
-                    .sheet(item: $sessionToEdit) { session in
-                        EditSessionSheetCD(session: session)
-                    }
                 }
             }
            // .navigationDestination(for: PracticeSessionCD.self) { session in
            //     SessionDetailViewCD(session: session, audioManager: audioManager)
            // }
-            .searchable(text: $searchText, prompt: "Search Sessions")
+            .searchable(text: $searchText, placement: selection == nil ? .automatic : .navigationBarDrawer, prompt: "Search Sessions")
         
     }
     

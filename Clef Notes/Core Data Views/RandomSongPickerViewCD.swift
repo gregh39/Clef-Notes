@@ -34,10 +34,15 @@ struct RandomSongPickerViewCD: View {
         return SuzukiBook.allCases.filter { booksInSongs.contains($0) }
     }
     
+    @State private var height: CGFloat?
+    /// The full-size wheel and its spacing need about 700 points. Below that (iPhone Duo,
+    /// iPhone SE) the spacing tightens and the wheel shrinks, so Spin stays on screen.
+    private var isShort: Bool { (height ?? .infinity) < 660 }
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                Spacer()
+            VStack(spacing: isShort ? 8 : 20) {
+                if !isShort { Spacer() }
 
                 Text("Spin to Decide!")
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -51,12 +56,16 @@ struct RandomSongPickerViewCD: View {
                 .foregroundColor(.white)
                 .clipShape(Capsule())
                 
-                Spacer()
+                if !isShort {
+                    Spacer()
 
-                Spacer()
+                    Spacer()
+                }
                 ZStack(alignment: .top) {
                     WheelViewCD(songs: filteredSongs, rotation: $wheelRotation)
-                        .frame(width: 320, height: 320)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(minHeight: isShort ? 0 : 320, maxHeight: 320)
+                        .frame(maxWidth: 320)
                         .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
                     
                     Image(systemName: "arrowtriangle.down.fill")
@@ -65,8 +74,10 @@ struct RandomSongPickerViewCD: View {
                         .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
                         .offset(y: -25)
                 }
+                .padding(.top, isShort ? 25 : 0)
+                .layoutPriority(1)
 
-                Spacer()
+                if !isShort { Spacer() }
 
                 VStack {
                     if let song = selectedSong {
@@ -105,6 +116,8 @@ struct RandomSongPickerViewCD: View {
                 .padding(.bottom)
             }
             .animation(.spring(), value: selectedSong)
+            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {

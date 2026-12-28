@@ -45,10 +45,13 @@ struct NeighborsView: View {
             scene(sceneSize)
             tapAreas(sceneSize).accessibilityHidden(!delivery.isEmpty)
         }
+        // The iPhone Duo keeps its status bar and buttons beside the scene; the sky carries on
+        // behind them. The controls and notes below still stay clear.
+        .ignoresSafeArea(edges: .horizontal)
         .overlay(alignment: .bottom) { controls.accessibilityHidden(!delivery.isEmpty) }
         .background {
             // The pavement carries on to the bottom of the screen.
-            Tint(0xC9C3CF).blended(with: Tint(0x3A3556), Self.night(at: .now)).color.ignoresSafeArea(edges: .bottom)
+            Tint(0xC9C3CF).blended(with: Tint(0x3A3556), Self.night(at: .now)).color.ignoresSafeArea(edges: [.horizontal, .bottom])
         }
         .overlay {
             if let letter = delivery.first {

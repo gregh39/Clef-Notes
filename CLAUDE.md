@@ -90,6 +90,17 @@ Each student has an illustrated apartment building, Clef Court (`Views/Neighbors
 - **Tone:** most readers are children, so every note must sound fine coming from a stranger. Neighbors enjoy the music; they never spy, wait outside a door or window, ask a child to come over or keep a secret, or sound sinister. Even Mr. Pruitt's grumbling must be clearly affectionate and never put down the playing. A line that names another neighbor needs a `days` range starting after that neighbor's `arrival`, unless its author arrives later.
 - All the art is drawn in code with `Canvas` (`NeighborsPen`, `NeighborCharacters`, `NeighborsBuilding`); there are no image files. Drawings are functions of `NeighborsMood`, and Reduce Motion holds them still.
 
+### Screen sizes (iPhone Duo, iPhone SE, iPad)
+Layouts adapt to the space they measure, never to the device, idiom or orientation. The iPhone Duo's screens are 466×678 pt closed and 951×669 pt open or half open. The system puts its status bar, toolbar and tabs in a strip down the trailing edge, so the leading and trailing safe areas differ, and half open it moves sheets to the left half.
+- Don't use the size class inside a sheet: it's compact even on the open screen. Measure with `onGeometryChange`. When measuring height, put `.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)` before it, or content that doesn't fit reports its own height.
+- `PracticeBarView` under 320 pt wide drops its title and shows only the time. `MetronomeSectionView` under 320 pt high puts the visualizer beside the controls, and the tuner tightens its spacing. The song wheel shrinks under 660 pt high.
+- `AddNoteSheetCD` moves Save to the toolbar when the sketch is showing and the **window** is over 500 pt wide, because the full drawing palette covers the bottom button. It stays there after folding shut, since the palette stays open.
+- `ListDetailView` (StudentDetailContainer/, iOS 26+) shows the Sessions and Songs lists beside the open item when it's at least 700 pt wide. The item always stays in the same `NavigationStack`; the side list is a second copy of the list that's hidden, not removed, when the phone folds. Sheets opened from the lists (Edit Song, Edit Session, The Neighbors) are presented by `StudentDetailNavigationView`: folding makes a sheet that a list or row presents start over. Don't replace it with `NavigationSplitView`, which closes and reopens the item's sheets when it collapses and loses unsaved text. The two copies share the search text through the container; anything else they both need goes there too. Rows in the side list are `SelectableRow`s.
+- The open item can now be deleted from the list beside it, so session and song screens must cope with an object that has just been deleted (no `play.song!`).
+- `NeighborsView`'s scene fills the horizontal safe area. Onboarding is at most 480 pt wide.
+- The Live Activity uses smaller type when `isDynamicIslandLimitedInWidth` (iOS 27), since the Duo's island is only as wide as the camera.
+- Folding resizes the running app. Keep state in the views and managers that hold it now, and don't swap whole view trees by size, which would lose the open session, sheets or typed text.
+
 ### Song filters
 `SongFilters.shared(for: student)` (StudentSongsTab/) holds the piece type, Suzuki book, collection and archived filters. The Songs screen and the add-play song list both use it, so add new filters there. Archived songs are hidden unless Show Archived Songs is on.
 

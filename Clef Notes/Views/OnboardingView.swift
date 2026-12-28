@@ -48,8 +48,10 @@ struct OnboardingView: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
             }
+            .frame(maxWidth: 480)
             .padding()
         }
+        .frame(maxWidth: .infinity)
         // This line adds an opaque background that respects light/dark mode.
         .background(Color(UIColor.systemBackground).ignoresSafeArea())
     }
@@ -76,6 +78,7 @@ private struct OnboardingPage: View {
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: 480)
         .padding(.horizontal, 40)
     }
 }

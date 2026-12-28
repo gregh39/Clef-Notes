@@ -4,7 +4,9 @@ import SwiftUI
 struct NeighborsCard: View {
     @ObservedObject var student: StudentCD
     @ObservedObject private var neighbors = NeighborsManager.shared
-    @State private var showingBuilding = false
+    /// The student's container presents the building (`neighborsSheet`). A sheet attached here
+    /// would start over when the iPhone Duo folds.
+    @Binding var showingBuilding: Bool
 
     var body: some View {
         let building = neighbors.building(for: student) ?? .init()
@@ -33,14 +35,6 @@ struct NeighborsCard: View {
         .buttonStyle(.plain)
         .accessibilityHint("Opens The Neighbors")
         .onAppear { neighbors.follow(student) }
-        .sheet(isPresented: $showingBuilding) {
-            NavigationStack {
-                NeighborsView(student: student)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showingBuilding = false } }
-                    }
-            }
-        }
     }
 
     private func title(_ waiting: [NeighborLetter]) -> String {
@@ -55,5 +49,19 @@ struct NeighborsCard: View {
         guard let author = waiting.last?.author else { return "See who's home at Clef Court" }
         let name = author == .mice ? "the Mice" : author.name
         return waiting.count == 1 ? "From \(name)" : "The latest is from \(name)"
+    }
+}
+
+extension View {
+    /// Presents the student's building.
+    func neighborsSheet(isPresented: Binding<Bool>, student: StudentCD) -> some View {
+        sheet(isPresented: isPresented) {
+            NavigationStack {
+                NeighborsView(student: student)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { isPresented.wrappedValue = false } }
+                    }
+            }
+        }
     }
 }

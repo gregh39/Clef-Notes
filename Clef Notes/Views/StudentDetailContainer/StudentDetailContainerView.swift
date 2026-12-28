@@ -12,6 +12,11 @@ struct StudentDetailNavigationView: View {
     @State private var showingAddSongSheet = false
     @State private var showingAddSessionSheet = false
     @State private var showingEditStudentSheet = false
+    // Opened from the lists, but presented here: folding the iPhone Duo swaps which copy of a
+    // list is showing, and a sheet the list presents would start over and lose typed text.
+    @State private var showingNeighbors = false
+    @State private var sessionToEdit: PracticeSessionCD?
+    @State private var songToEdit: SongCD?
     @State private var isSharePresented = false
     @State private var triggerAddNote = false
 
@@ -29,8 +34,10 @@ struct StudentDetailNavigationView: View {
         }
     }
 
-    @State private var sessionsPath = NavigationPath()
-    @State private var songsPath = NavigationPath()
+    @State private var sessionsPath: [PracticeSessionCD] = []
+    @State private var songsPath: [SongCD] = []
+    @State private var sessionsSearch = ""
+    @State private var songsSearch = ""
     @State private var statsPath = NavigationPath()
     @State private var awardsPath = NavigationPath()
     @State private var notesPath = NavigationPath()
@@ -68,7 +75,7 @@ struct StudentDetailNavigationView: View {
               practiceSessionManager.visibleSessionScreen != session else { return nil }
         return {
             selectedTab = 0
-            sessionsPath = NavigationPath([session])
+            sessionsPath = [session]
         }
     }
 
@@ -86,6 +93,9 @@ struct StudentDetailNavigationView: View {
         content
             // Tool sheets and the recording save sheet, available from every tab.
             .practiceSessionChrome(for: student)
+            .neighborsSheet(isPresented: $showingNeighbors, student: student)
+            .sheet(item: $sessionToEdit) { EditSessionSheetCD(session: $0) }
+            .sheet(item: $songToEdit) { EditSongSheetCD(song: $0) }
             .onChange(of: practiceSessionManager.sessionToShow, initial: true) {
                 showRequestedSession()
             }
@@ -97,10 +107,13 @@ struct StudentDetailNavigationView: View {
         practiceSessionManager.sessionToShow = nil
         showingAddSessionSheet = false
         showingAddSongSheet = false
+        showingNeighbors = false
+        sessionToEdit = nil
+        songToEdit = nil
         guard practiceSessionManager.visibleSessionScreen != session else { return }
         if #available(iOS 26.0, *) {
             selectedTab = 0
-            sessionsPath = NavigationPath([session])
+            sessionsPath = [session]
         } else {
             selectedSection = .sessions
             path = NavigationPath([session])
@@ -112,15 +125,16 @@ struct StudentDetailNavigationView: View {
             if #available(iOS 26.0, *) {
                 TabView(selection: $selectedTab) {
                     // SESSIONS
-                    NavigationStack(path: $sessionsPath) {
-                        SessionListViewCD(student: student) {
+                    ListDetailView(
+                        path: $sessionsPath,
+                        placeholder: "Choose a Session",
+                        placeholderImage: "calendar"
+                    ) { selection in
+                        SessionListViewCD(student: student, selection: selection, searchText: $sessionsSearch, sessionToEdit: $sessionToEdit, showingNeighbors: $showingNeighbors) {
                             showingAddSessionSheet = true
                         }
                         .navigationTitle(student.name ?? "Sessions")
                         .navigationBarTitleDisplayMode(.large)
-                        .navigationDestination(for: PracticeSessionCD.self) { session in
-                            SessionDetailViewCD(session: session, audioManager: audioManager)
-                        }
                         .toolbar {
                             CommonToolbar(
                                 context: .sessions,
@@ -130,13 +144,19 @@ struct StudentDetailNavigationView: View {
                                 onAddNote: { triggerAddNote = true }
                             )
                         }
+                    } detail: { session in
+                        SessionDetailViewCD(session: session, audioManager: audioManager)
                     }
                     .tabItem { Label("Sessions", systemImage: "person.crop.circle") }
                     .tag(0)
 
                     // SONGS
-                    NavigationStack(path: $songsPath) {
-                        StudentSongsTabViewCD(student: student) {
+                    ListDetailView(
+                        path: $songsPath,
+                        placeholder: "Choose a Song",
+                        placeholderImage: "music.note"
+                    ) { selection in
+                        StudentSongsTabViewCD(student: student, selection: selection, searchText: $songsSearch, songToEdit: $songToEdit) {
                             showingAddSongSheet = true
                         }
                         .navigationTitle("Songs")
@@ -150,6 +170,8 @@ struct StudentDetailNavigationView: View {
                                 onAddNote: { triggerAddNote = true }
                             )
                         }
+                    } detail: { song in
+                        SongDetailViewCD(song: song, audioManager: audioManager)
                     }
                     .tabItem { Label("Songs", systemImage: "music.note") }
                     .tag(1)
@@ -214,7 +236,7 @@ struct StudentDetailNavigationView: View {
                 // Shared sheets
                 .sheet(isPresented: $showingAddSessionSheet) {
                     AddSessionSheetCD(student: student) { session in
-                        sessionsPath.append(session)
+                        sessionsPath = [session]
                     }
                 }
                 .sheet(isPresented: $showingAddSongSheet) { AddSongSheetCD(student: student) }
@@ -227,11 +249,11 @@ struct StudentDetailNavigationView: View {
                     VStack {
                         switch selectedSection {
                         case .sessions:
-                            SessionListViewCD(student: student) {
+                            SessionListViewCD(student: student, searchText: $sessionsSearch, sessionToEdit: $sessionToEdit, showingNeighbors: $showingNeighbors) {
                                 showingAddSessionSheet = true
                             }
                         case .songs:
-                            StudentSongsTabViewCD(student: student) {
+                            StudentSongsTabViewCD(student: student, searchText: $songsSearch, songToEdit: $songToEdit) {
                                 showingAddSongSheet = true
                             }
                         case .stats:
@@ -299,11 +321,11 @@ struct StudentDetailNavigationView: View {
                     VStack {
                         switch selectedSection {
                         case .sessions:
-                            SessionListViewCD(student: student) {
+                            SessionListViewCD(student: student, searchText: $sessionsSearch, sessionToEdit: $sessionToEdit, showingNeighbors: $showingNeighbors) {
                                 showingAddSessionSheet = true
                             }
                         case .songs:
-                            StudentSongsTabViewCD(student: student) {
+                            StudentSongsTabViewCD(student: student, searchText: $songsSearch, songToEdit: $songToEdit) {
                                 showingAddSongSheet = true
                             }
                         case .stats:

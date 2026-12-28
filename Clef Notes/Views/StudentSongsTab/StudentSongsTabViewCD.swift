@@ -3,10 +3,12 @@ import CoreData
 
 struct StudentSongsTabViewCD: View {
     @ObservedObject var student: StudentCD
+    /// The open song, when the list is a column beside it. Otherwise rows push the song.
+    var selection: Binding<SongCD?>?
+    @Binding var searchText: String
     var onAddSong: () -> Void
     
     @Environment(\.managedObjectContext) private var viewContext
-    @EnvironmentObject var audioManager: AudioManager
 
     // Fetched (rather than read from `student.songs`) so the list regroups as soon as any
     // song changes, e.g. when its status is edited. Observing the student alone only
@@ -15,8 +17,11 @@ struct StudentSongsTabViewCD: View {
 
     @ObservedObject private var filters: SongFilters
 
-    init(student: StudentCD, onAddSong: @escaping () -> Void) {
+    init(student: StudentCD, selection: Binding<SongCD?>? = nil, searchText: Binding<String>, songToEdit: Binding<SongCD?>, onAddSong: @escaping () -> Void) {
         self.student = student
+        self.selection = selection
+        _searchText = searchText
+        _songToEdit = songToEdit
         self.onAddSong = onAddSong
         filters = SongFilters.shared(for: student)
         _songs = FetchRequest<SongCD>(
@@ -25,12 +30,11 @@ struct StudentSongsTabViewCD: View {
         )
     }
     
-    // State for sorting and searching
+    // State for sorting
     @State private var selectedSort: SongSortOption = .title
-    @State private var searchText = ""
     
-    // State for sheets and navigation
-    @State private var editingSongForEditSheet: SongCD? = nil
+    /// Set by the swipe action "Edit". The student's container presents the sheet.
+    @Binding var songToEdit: SongCD?
 
     // Add state for the delete confirmation alert
     @State private var songToDelete: SongCD?
@@ -66,7 +70,7 @@ struct StudentSongsTabViewCD: View {
                 songList
             }
         }
-        .searchable(text: $searchText, prompt: "Search Songs or Composers")
+        .searchable(text: $searchText, placement: selection == nil ? .automatic : .navigationBarDrawer, prompt: "Search Songs or Composers")
         .alert(isPresented: $showingDeleteAlert) {
             Alert(
                 title: Text("Delete Song?"),
@@ -78,10 +82,6 @@ struct StudentSongsTabViewCD: View {
                 },
                 secondaryButton: .cancel()
             )
-        }
-        // Presents the swipe-action "Edit" (rows set editingSongForEditSheet).
-        .sheet(item: $editingSongForEditSheet) { song in
-            EditSongSheetCD(song: song)
         }
         .toolbar {
             ToolbarItem() {
@@ -102,25 +102,28 @@ struct StudentSongsTabViewCD: View {
                     SongSectionViewCD(
                         title: "Scales",
                         songs: filteredSongs(for: .scale),
-                        editingSong: $editingSongForEditSheet,
+                        editingSong: $songToEdit,
                         songToDelete: $songToDelete,
-                        showingDeleteAlert: $showingDeleteAlert
+                        showingDeleteAlert: $showingDeleteAlert,
+                        selection: selection
                     )
                     
                     SongSectionViewCD(
                         title: "Warm-ups",
                         songs: filteredSongs(for: .warmUp),
-                        editingSong: $editingSongForEditSheet,
+                        editingSong: $songToEdit,
                         songToDelete: $songToDelete,
-                        showingDeleteAlert: $showingDeleteAlert
+                        showingDeleteAlert: $showingDeleteAlert,
+                        selection: selection
                     )
                     
                     SongSectionViewCD(
                         title: "Exercises",
                         songs: filteredSongs(for: .exercise),
-                        editingSong: $editingSongForEditSheet,
+                        editingSong: $songToEdit,
                         songToDelete: $songToDelete,
-                        showingDeleteAlert: $showingDeleteAlert
+                        showingDeleteAlert: $showingDeleteAlert,
+                        selection: selection
                     )
                 }
                 .listStyle(.insetGrouped)
@@ -139,14 +142,9 @@ struct StudentSongsTabViewCD: View {
             if let songsInGroup = grouped[status], !songsInGroup.isEmpty {
                 Section(header: Text(status?.rawValue ?? "No Status")) {
                     ForEach(songsInGroup) { song in
-                        NavigationLink {
-                            SongDetailViewCD(song: song, audioManager: audioManager)
-                        } label: {
-                            SongCardView(song: song)
-                                .contentShape(Rectangle())   // ensures full row is tappable
-                        }
+                        SongRowLink(song: song, selection: selection)
                         .swipeActions(edge: .leading) {
-                            Button { editingSongForEditSheet = song } label: { Label("Edit", systemImage: "pencil") }.tint(.orange)
+                            Button { songToEdit = song } label: { Label("Edit", systemImage: "pencil") }.tint(.orange)
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {

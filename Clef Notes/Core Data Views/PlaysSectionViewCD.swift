@@ -57,16 +57,18 @@ struct PlaysSectionViewCD: View {
                 }
             } else {
                 ForEach(viewModel.plays) { play in
-                    // Pass the song explicitly to match PlayRowCD signature
-                    PlayRowCD(play: play, song: play.song!)
-                        .swipeActions(edge: .leading) {
-                            Button {
-                                playToEdit = play
-                            } label: {
-                                Label("Edit", systemImage: "pencil")
+                    // The song is briefly missing when it, or this session, has just been deleted.
+                    if let song = play.song {
+                        PlayRowCD(play: play, song: song)
+                            .swipeActions(edge: .leading) {
+                                Button {
+                                    playToEdit = play
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(.orange)
                             }
-                            .tint(.orange)
-                        }
+                    }
                 }
                 .onDelete(perform: deletePlay)
                 
