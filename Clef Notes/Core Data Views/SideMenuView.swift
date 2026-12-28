@@ -148,6 +148,8 @@ struct SideMenuView: View {
                                 isSharePresented = true
                             } label: {
                                 Label("Share Student", systemImage: "square.and.arrow.up")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         } header: {
@@ -165,6 +167,8 @@ struct SideMenuView: View {
                     Section("Support") {
                         Button(action: { showingPrivacyPolicy = true }) {
                             Label("Privacy Policy", systemImage: "doc.text")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .sheet(isPresented: $showingPrivacyPolicy) {
                             SafariView(url: URL(string: "https://clefnotes.app/privacy.html")!)
@@ -182,6 +186,8 @@ struct SideMenuView: View {
                             }
                         }) {
                             Label("Send Feedback", systemImage: "envelope.fill")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
 
