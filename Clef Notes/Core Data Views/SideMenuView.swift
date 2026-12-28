@@ -55,6 +55,7 @@ struct SideMenuView: View {
     @State private var showingEditStudentSheet = false
     @State private var isSharePresented = false
     @State private var studentToDelete: StudentCD?
+    @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
     @State private var sharingStudent: StudentCD? = nil
     @State private var showingPrivacyPolicy = false
     @State private var showingMailComposer = false
@@ -130,13 +131,17 @@ struct SideMenuView: View {
                                 
                             } label: {
                                 Label("Edit Student", systemImage: "pencil")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             NavigationLink(destination: PracticeHabitsView(student: student)) {
                                 Label("Goal & Reminders", systemImage: "target")
                             }
-                            NavigationLink(destination: NeighborsView(student: student)) {
-                                Label("The Neighbors", systemImage: "building.2")
+                            if showsNeighbors {
+                                NavigationLink(destination: NeighborsView(student: student)) {
+                                    Label("The Neighbors", systemImage: "building.2")
+                                }
                             }
                             Button {
                                 sharingStudent = student

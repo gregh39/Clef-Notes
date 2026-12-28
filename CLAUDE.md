@@ -81,8 +81,16 @@ The SIL performance inliner (`isCallerAndCalleeLayoutConstraintsCompatible`) cra
 - Two Home Screen widgets: `PracticeProgressWidget` (one student, chosen in Edit Widget) and `AllStudentsWidget` (everyone, not-yet-practiced first). `refresh()` reloads both kinds.
 - Widget links use `clefnotes://open|start?student=<id>` (`PracticeLink`), handled in `ContentView`. `PracticeSessionManager.startPractice(for:)` creates and times the session, and `sessionToShow` navigates to it.
 
+### Onboarding
+`OnboardingView` is the first-launch flow: Welcome (every feature on one screen), Add a Student, Set a Practice Goal, Meet the Neighbors. Add new features to the Welcome screen rather than adding screens.
+- Answers stay in `@State` and everything is saved once, on the last screen, so going back never creates a second student. Skipping the student also skips the goal.
+- If students are already here (iCloud on a new device, or shared), the student screen says so instead of offering the form, unless a name has been typed.
+- Yes/no choices are the two bottom buttons, which are always on screen. A control in the scrolling part can be missed on an iPhone SE.
+- `isPreview` shows every screen and saves nothing. Debug builds open it from Settings → Show Onboarding.
+- Goal defaults and limits come from `PracticeGoal.Period`, shared with `PracticeHabitsView`.
+
 ### The Neighbors
-Each student has an illustrated apartment building, Clef Court (`Views/Neighbors/`), whose residents hear them practice and leave notes. It's free, and opens from a card on the Sessions screen (`NeighborsCard`, can be hidden in Settings on each device) or the side menu.
+Each student has an illustrated apartment building, Clef Court (`Views/Neighbors/`), whose residents hear them practice and leave notes. It's free, and opens from a card on the Sessions screen (`NeighborsCard`) or the side menu. `NeighborsManager.showsCardKey` hides both on that device; it's asked in onboarding (yes is the main button) and can be changed in Settings.
 - **Nothing is stored in Core Data.** `NeighborsStory` is pure and works out every note from the practice history, seeded by the student's ID, so everyone a student is shared with sees the same building. Never add randomness or unordered iteration to it. Editing or reordering `NeighborLines` can change notes nobody has opened yet.
 - What a person has seen is theirs, like reminders: `NSUbiquitousKeyValueStore` holds `neighbors.metOn.<key>` and `neighbors.opened.<key>`. Opened notes are also kept word for word in Application Support/Neighbors, so later edits to history don't rewrite them.
 - `NeighborsManager.shared` builds the notes off the main thread and refreshes on saves, iCloud changes and timer changes. Today's note waits until the student's timer stops. A note counts as opened only once it's on screen.

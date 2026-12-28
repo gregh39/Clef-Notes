@@ -13,7 +13,7 @@ import Combine
 final class NeighborsManager: ObservableObject {
     static let shared = NeighborsManager()
 
-    /// Turns the card on the Sessions screen on or off, on this device.
+    /// Shows or hides The Neighbors (the Sessions screen card and the menu link) on this device.
     static let showsCardKey = "neighbors.showsCard"
 
     struct Building: Equatable {

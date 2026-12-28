@@ -53,24 +53,21 @@ struct SessionListViewCD: View {
     var body: some View {
             Group {
                 if student.sessionsArray.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Sessions Yet", systemImage: "calendar.badge.plus")
-                    } description: {
-                        Text("Tap the button to log your first practice session.")
-                    } actions: {
-                        Button("Add First Session", action: onAddSession)
-                            .buttonStyle(.borderedProminent)
+                    // A new student can already have a goal and neighbors, from onboarding.
+                    if habits.goal(for: student) != nil || showsNeighbors {
+                        List {
+                            cards
+                            Section { noSessions.listRowBackground(Color.clear) }
+                        }
+                        .listStyle(.insetGrouped)
+                    } else {
+                        noSessions
                     }
                 } else if filteredSessions.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 } else {
                     List {
-                        if searchText.isEmpty, habits.goal(for: student) != nil {
-                            Section { PracticeGoalCard(student: student) }
-                        }
-                        if searchText.isEmpty, showsNeighbors {
-                            Section { NeighborsCard(student: student, showingBuilding: $showingNeighbors) }
-                        }
+                        cards
                         ForEach(filteredSessions) { session in
                             Section {
                                 if #available(iOS 26.0, *) {
@@ -147,6 +144,27 @@ struct SessionListViewCD: View {
         
     }
     
+    @ViewBuilder
+    private var cards: some View {
+        if searchText.isEmpty, habits.goal(for: student) != nil {
+            Section { PracticeGoalCard(student: student) }
+        }
+        if searchText.isEmpty, showsNeighbors {
+            Section { NeighborsCard(student: student, showingBuilding: $showingNeighbors) }
+        }
+    }
+
+    private var noSessions: some View {
+        ContentUnavailableView {
+            Label("No Sessions Yet", systemImage: "calendar.badge.plus")
+        } description: {
+            Text("Tap the button to log your first practice session.")
+        } actions: {
+            Button("Add First Session", action: onAddSession)
+                .buttonStyle(.borderedProminent)
+        }
+    }
+
     private func deleteSession(_ session: PracticeSessionCD) {
         guard let context = session.managedObjectContext else { return }
         context.delete(session)

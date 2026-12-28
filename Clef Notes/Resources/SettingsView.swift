@@ -38,6 +38,7 @@ struct SettingsView: View {
     @AppStorage(NeighborsManager.showsCardKey) private var showsNeighbors = true
     #if DEBUG
     @State private var didResetNeighbors = false
+    @State private var showsOnboarding = false
     #endif
     @State private var showingExportSheet = false
     @State private var exportURL: URL?
@@ -64,11 +65,11 @@ struct SettingsView: View {
             }
             
             Section {
-                Toggle("Show on Sessions Screen", isOn: $showsNeighbors)
+                Toggle("Show The Neighbors", isOn: $showsNeighbors)
             } header: {
                 Text("The Neighbors")
             } footer: {
-                Text("The residents of Clef Court hear your students practice and write notes about it. You can always visit them from the menu.")
+                Text("The residents of Clef Court hear your students practice and write notes about it. Turn this off to hide them on this \(UIDevice.current.model).")
             }
 
             Section(header: Text("Data Management")) {
@@ -120,6 +121,15 @@ struct SettingsView: View {
                 .disabled(didResetNeighbors)
             } footer: {
                 Text("Clears every note you've opened, for all students, and introduces the neighbors again. Practice history isn't touched. Debug builds only.")
+            }
+
+            Section {
+                Toggle("Show Onboarding", isOn: $showsOnboarding)
+                    .fullScreenCover(isPresented: $showsOnboarding) {
+                        OnboardingView(isPreview: true) { _ in showsOnboarding = false }
+                    }
+            } footer: {
+                Text("Shows every onboarding screen again without saving anything. The last screen brings you back here. Debug builds only.")
             }
             #endif
         }

@@ -43,6 +43,11 @@ struct ContentView: View {
         }
     }
 
+    private func finishOnboarding(with student: StudentCD?) {
+        if let student { selectedStudent = student }
+        hasCompletedOnboarding = true
+    }
+
     @ViewBuilder
     private var rootContent: some View {
         if #available(iOS 18.0, *) {
@@ -70,7 +75,7 @@ struct ContentView: View {
                 AddStudentSheetCD(isPresented: $showingAddSheet, selectedStudent: $selectedStudent)
             }
             .fullScreenCover(isPresented: .constant(!hasCompletedOnboarding)) {
-                OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
+                OnboardingView(onFinish: finishOnboarding)
             }
             .onAppear {
                 // On launch, try to restore the last selected student.
@@ -113,7 +118,7 @@ struct ContentView: View {
                 AddStudentSheetCD(isPresented: $showingAddSheet, selectedStudent: $selectedStudent)
             }
             .fullScreenCover(isPresented: .constant(!hasCompletedOnboarding)) {
-                OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
+                OnboardingView(onFinish: finishOnboarding)
             }
             .onAppear {
                 // On launch, try to restore the last selected student.
